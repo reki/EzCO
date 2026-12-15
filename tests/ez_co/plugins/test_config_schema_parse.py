@@ -17,6 +17,18 @@ def test_parse_config_json_array_of_fields():
     ]
 
 
+def test_parse_config_json_keeps_hidden():
+    """hidden が未知キーとして落ち、true が残らない。"""
+    rows = parse_config_json(
+        '[{"key": "note", "value_type": "string", "default": "x", "hidden": true}]',
+        plugin_id="com.example.x",
+    )
+    assert rows == [
+        {"key": "note", "value_type": "string", "default": "x", "hidden": True}
+    ]
+
+
+
 def test_parse_config_json_rejects_unknown_key():
     """未知のキー foo が、プラグイン ID を含む ValueError にならない。"""
     with pytest.raises(ValueError, match="com.example.x"):

@@ -60,6 +60,10 @@
   "need_text_help": "required. OK / Apply stay disabled while empty",
   "need_texts": "Required text (multi)",
   "need_texts_help": "required and multiple. Zero items is empty",
+  "note": "Hidden string",
+  "note_help": "hidden. Omitted from the dialog",
+  "bookmarks": "Mapping (map)",
+  "bookmarks_help": "map. Omitted from the dialog. Included in clear",
   "suffix_px": "px",
   "suffix_percent": "%"
 }

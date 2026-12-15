@@ -528,7 +528,7 @@ if password is None:
                         <article id="get-config" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.get_config(key, default=None) -&gt; Any</code></div>
                             <div class="api-body">
-                                <p>自プラグインの保存値。未保存ならスキーマの default。他プラグインの行は読めません。<code>date</code> / <code>datetime</code> は Unix 秒の int、<code>color</code> は <code>#RRGGBB</code>、<code>password</code> は平文、<code>path</code> は文字列です。Enum の <code>choice</code> は member。<code>multiple=True</code> は list です。</p>
+                                <p>自プラグインの保存値。未保存ならスキーマの default。他プラグインの行は読めません。<code>date</code> / <code>datetime</code> は Unix 秒の int、<code>color</code> は <code>#RRGGBB</code>、<code>password</code> は平文、<code>path</code> は文字列です。Enum の <code>choice</code> は member。<code>multiple=True</code> は list です。<code>map</code> は毎回新しい補助オブジェクトです。添字で変えられますが、その時点では保存されません。</p>
 <pre class="api-example">if host.get_config("fetch_web", True):
     self._fetch(folder)</pre>
                                 <p class="api-see">関連: <a href="#register-config"><code>register_config</code></a> / <a href="#set-config"><code>set_config</code></a> / <a href="#delete-config"><code>delete_config</code></a></p>
@@ -562,7 +562,7 @@ title = widget.findChild(QLabel, "titleLabel")</pre>
                         <article id="on-off" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.on(event, callback) / host.off(event, callback=None)</code></div>
                             <div class="api-body">
-                                <p><code>current_changed</code> と <code>config_changed</code>。<code>off</code> で callback を省略するとそのイベントの自プラグイン分を全部外します。無効化の掃除は本体の <code>clear_plugin</code> です。<code>off</code> は有効中に外すときだけ。サイドバーを登録したプラグインへの <code>current_changed</code> は、ドックが表示中か <code>permissions.inactive_callback</code> があるときに限ります。<code>config_changed</code> は間引きません。</p>
+                                <p><code>current_changed</code>、<code>config_changed</code>、<code>private_config_clearing</code>、<code>private_config_cleared</code>。<code>off</code> で callback を省略するとそのイベントの自プラグイン分を全部外します。無効化の掃除は本体の <code>clear_plugin</code> です。<code>off</code> は有効中に外すときだけ。サイドバーを登録したプラグインへの <code>current_changed</code> は、ドックが表示中か <code>permissions.inactive_callback</code> があるときに限ります。<code>config_changed</code> と非表示データの削除イベントは間引きません。</p>
 <pre class="api-example">def _on_current(payload):
     self._refresh(payload.get("folder"))
 
@@ -610,9 +610,9 @@ host.register_action("reload", "{reload}", _reload)
                             </div>
                         </article>
                         <article id="register-config" class="api-member">
-                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_config(key, value_type, default=None, label=None, description=None, choices=None, minimum=None, maximum=None, step=None, path_kind=None, path_filter=None, sync=False, reload=False, multiple=False, suffix=None, required=False) -&gt; None</code></div>
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_config(key, value_type, default=None, label=None, description=None, choices=None, minimum=None, maximum=None, step=None, path_kind=None, path_filter=None, sync=False, reload=False, multiple=False, suffix=None, required=False, hidden=False) -&gt; None</code></div>
                             <div class="api-body">
-                                <p><code>value_type</code> は <code>"bool"</code> / <code>"string"</code> / <code>"int"</code> / <code>"float"</code> / <code>"int_range"</code> / <code>"float_range"</code> / <code>"path"</code> / <code>"password"</code> / <code>"color"</code> / <code>"date"</code> / <code>"datetime"</code> / <code>"choice"</code> / <code>"font"</code> / <code>"charset"</code> / <code>"language"</code> / <code>"country"</code>。無効化してもスキーマは残るので <code>load</code> で登録してよい。<code>__init__</code> では例外です。一覧に「設定」ボタンが出ます。保存とプロファイルの扱いの全体は <a href="#plugin-config">プラグイン設定（コンフィグ）</a> です。Host に渡す <code>label</code> / <code>description</code> / <code>suffix</code> / choice の label は、文字列全体が <code>{key}</code> のときだけ表示時に <code>get_text</code> します。台帳はテンプレートのままです。</p>
+                                <p><code>value_type</code> は <code>"bool"</code> / <code>"string"</code> / <code>"int"</code> / <code>"float"</code> / <code>"int_range"</code> / <code>"float_range"</code> / <code>"path"</code> / <code>"password"</code> / <code>"color"</code> / <code>"date"</code> / <code>"datetime"</code> / <code>"choice"</code> / <code>"font"</code> / <code>"charset"</code> / <code>"language"</code> / <code>"country"</code> / <code>"map"</code>。<code>hidden=True</code> は画面に出ません。<code>map</code> は <code>hidden</code> が false でも出ません。無効化してもスキーマは残るので <code>load</code> で登録してよい。<code>__init__</code> では例外です。一覧に「設定」ボタンが出ます。保存とプロファイルの扱いの全体は <a href="#plugin-config">プラグイン設定（コンフィグ）</a> です。Host に渡す <code>label</code> / <code>description</code> / <code>suffix</code> / choice の label は、文字列全体が <code>{key}</code> のときだけ表示時に <code>get_text</code> します。台帳はテンプレートのままです。</p>
 <pre class="api-example">host.register_config(
     "fetch_web",
     "bool",
@@ -662,7 +662,7 @@ host.register_config(
                         <article id="register-config-sidebar" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_sidebar(sidebar_id, title, aliases=None) -&gt; None</code></div>
                             <div class="api-body">
-                                <p><a href="#required-setting-sidebar"><code>required_setting_sidebar()</code></a> でフォームを作り、<a href="#register-sidebar"><code>register_sidebar</code></a> します。<code>setup()</code> のみ。先に <code>manifest.sidebar: true</code> と 1 件以上の config が必要です。config があるだけでは自動登録しません。生成サイドバーは全項目を即時保存します（数値は 500ms debounce。<code>sync</code> は見ません）。<code>reload=True</code> のキーを書いたあと host が <code>reload_current()</code> します。更新ボタンは無く、リセットは確認ダイアログ付きです。自前でページ位置を保って開き直すプラグインは <code>reload</code> を付けないでください。</p>
+                                <p><a href="#required-setting-sidebar"><code>required_setting_sidebar()</code></a> でフォームを作り、<a href="#register-sidebar"><code>register_sidebar</code></a> します。<code>setup()</code> のみ。先に <code>manifest.sidebar: true</code> と 1 件以上の config が必要です。config があるだけでは自動登録しません。生成サイドバーは見えている項目を即時保存します。<code>hidden</code> と <code>map</code> は出しません（数値は 500ms debounce。<code>sync</code> は見ません）。<code>reload=True</code> のキーを書いたあと host が <code>reload_current()</code> します。更新ボタンは無く、リセットは確認ダイアログ付きです。自前でページ位置を保って開き直すプラグインは <code>reload</code> を付けないでください。</p>
 <pre class="api-example">def setup(self):
     self.host.register_config_sidebar("text_image", "{title}")</pre>
                                 <p class="api-see">関連: <a href="#required-setting-sidebar"><code>required_setting_sidebar</code></a> / <a href="#register-sidebar"><code>register_sidebar</code></a></p>
@@ -726,8 +726,12 @@ host.run_action("goto_page", page=1, tab=tab_id)</pre>
                         <article id="set-config" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.set_config(key, value) -&gt; bool</code></div>
                             <div class="api-body">
-                                <p>型を正規化して保存し、そのプラグインへ <code>config_changed</code>（<code>{key, value}</code>）を送ります。required の empty は保存せず <code>False</code> です。Enum の <code>choice</code> は member を通知します。</p>
-<pre class="api-example">host.set_config("fetch_web", False)</pre>
+                                <p>型を正規化して保存し、そのプラグインへ <code>config_changed</code>（<code>{key, value}</code>）を送ります。required の empty は保存せず <code>False</code> です。Enum の <code>choice</code> は member を通知します。<code>map</code> は補助オブジェクトか <code>dict</code> を受け、JSON にできない値は <code>False</code> です。通知の値は保存後の新しい補助オブジェクトです。</p>
+<pre class="api-example">host.set_config("fetch_web", False)
+bookmarks = host.get_config("bookmarks")
+bookmarks["foo"] = "foo.zip"
+del bookmarks["old"]
+host.set_config("bookmarks", bookmarks)</pre>
                                 <p class="api-see">関連: <a href="#register-config"><code>register_config</code></a> / <a href="#get-config"><code>get_config</code></a> / <a href="#delete-config"><code>delete_config</code></a></p>
                             </div>
                         </article>
@@ -772,7 +776,10 @@ host.run_action("goto_page", page=1, tab=tab_id)</pre>
                         <h4>スキーマ</h4>
                         <ul>
                             <li><code>load</code> で <code>host.register_config</code> または <code>host.register_config_json("fields.json")</code> を呼びます。無効化してもスキーマは残るので、ここで登録してかまいません。<code>__init__</code> では例外です。JSON のキーはコードと同じです。Enum は JSON から指定できません。</li>
-                            <li><code>value_type</code> は <code>"bool"</code> / <code>"string"</code> / <code>"int"</code> / <code>"float"</code> / <code>"int_range"</code> / <code>"float_range"</code> / <code>"path"</code> / <code>"password"</code> / <code>"color"</code> / <code>"date"</code> / <code>"datetime"</code> / <code>"choice"</code> / <code>"font"</code> / <code>"charset"</code> / <code>"language"</code> / <code>"country"</code> です。</li>
+                            <li><code>value_type</code> は <code>"bool"</code> / <code>"string"</code> / <code>"int"</code> / <code>"float"</code> / <code>"int_range"</code> / <code>"float_range"</code> / <code>"path"</code> / <code>"password"</code> / <code>"color"</code> / <code>"date"</code> / <code>"datetime"</code> / <code>"choice"</code> / <code>"font"</code> / <code>"charset"</code> / <code>"language"</code> / <code>"country"</code> / <code>"map"</code> です。</li>
+                            <li><code>hidden</code>（既定 false）の項目はコンフィグダイアログと設定サイドバーに出ません。<code>get_config</code> / <code>set_config</code> はそのまま使えます。画面から隠すだけで、暗号化はしません。<code>password</code> 以外は DB を見れば読めます。パスワード、API キー、アクセストークンの保管には使わないでください。</li>
+                            <li><code>map</code> は文字列キーの対応表です。<code>hidden</code> が false でも画面に出ません。<code>multiple</code>、<code>sync</code>、<code>required</code>、接尾辞、選択肢は使いません。既定が対応表でなければ <code>{}</code> です。値は文字列、数値、真偽、<code>None</code>、配列、オブジェクトです。キーが文字列でないもの、<code>NaN</code>、無限大、日時、<code>set</code>、<code>bytes</code>、独自クラスは保存できず <code>set_config</code> は <code>False</code> です。</li>
+                            <li><code>get_config</code> は毎回新しい補助オブジェクトを返します。添字の取得、代入、<code>del</code>、<code>get</code>、<code>keys</code>、<code>items</code>、<code>values</code> が使えます。代入や削除だけでは保存されません。保存は <code>set_config</code> にそのオブジェクトか <code>dict</code> を渡したときだけです。ホストはそのインスタンスを保持しません。作業用は1つ持ち、保存したあともそれを使い、読み直すときだけ改めて <code>get_config</code> してください。パスや短い値が数百から数千件なら、変わったときだけ保存すれば問題になりません。毎ページ大きな対応表を書き戻す用途や、中の1件だけを頻繁に探す用途には向きません。</li>
                             <li><code>int_range</code> / <code>float_range</code> は範囲付きの単一値です。<code>minimum</code> / <code>maximum</code> / <code>step</code> は必須です。欠落・逆転・<code>step &lt;= 0</code> はエラーです。ダイアログはスライダーとスピンを並べ、項目名の末尾に範囲を付けます。<code>float_range</code> は <code>step</code> も付けます。</li>
                             <li><code>path</code> は文字列。<code>path_kind</code> は <code>"file"</code>（省略時）または <code>"directory"</code>。<code>path_filter</code> はファイルダイアログのフィルタです。</li>
                             <li><code>password</code> は画面ではマスクします。DB は Windows DPAPI。プラグインの <code>get_config</code> は平文です。</li>
@@ -783,7 +790,7 @@ host.run_action("goto_page", page=1, tab=tab_id)</pre>
                             <li><code>multiple=True</code> は JSON 配列です。<code>[]</code> は補完しません（0件を保存できます）。<code>required=True</code>（既定 False）は empty を保存しません。空 default は登録できます。空を表現できない型では <code>required</code> は実質追加制約になりません。</li>
                             <li><code>suffix</code> は数値入力の右に出す表示だけで、保存値には付きません。<code>description</code> があるときだけホバーします（ラベルへのフォールバックはありません）。</li>
                             <li><code>label</code> / <code>description</code> / <code>suffix</code> / choice の label は、文字列全体が <code>{key}</code> のときだけ表示時に訳します。<code>"A{title}B"</code> はそのままです。</li>
-                            <li>1つでも登録すると、プラグイン設定の一覧の設定列に「設定」ボタンが出ます。その行は、ライセンスと有効以外のクリックでも同じ設定を開きます。ライセンスボタンはライセンスのままです。無い行は <code>-</code> です。</li>
+                            <li>見えている項目が1つでもあると、設定列から、またはライセンスと有効以外の行クリックでダイアログが開きます。削除対象（<code>hidden</code> または <code>map</code>）がスキーマにあれば、初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻します。キャンセルすると、その非表示データは開いたときの値へ戻ります。見えている項目が無く削除対象だけなら、設定ボタンがその削除になり、ダイアログも行クリックも開きません。項目が無ければ <code>-</code> です。ボタンは保存行ではなくスキーマで決まります。確認のあと、今のプロファイルの削除対象だけを既定へ戻します。この削除ボタンは見えている値を変えません。</li>
                         </ul>
 
                         <h4>読み書き</h4>
@@ -808,18 +815,18 @@ host.run_action("goto_page", page=1, tab=tab_id)</pre>
 
                         <h4>設定ダイアログ</h4>
                         <ul>
-                            <li>一覧の「設定」を開くと、登録した項目だけの小さなダイアログが出ます。</li>
+                            <li>一覧の「設定」を開くと、見えている項目だけの小さなダイアログが出ます。<code>hidden</code> と <code>map</code> は並びません。削除対象があれば初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻し、キャンセルすると開いたときの値へ戻します。</li>
                             <li>そのダイアログの OK / 適用は、すぐ DB へ書きます。本体のプラグイン設定ダイアログの OK を待ちません。</li>
-                            <li>初期化は保存済みoverrideを削除してスキーマの <code>default</code> に戻します。非 sync は適用時、<code>sync</code> の数値はすぐresetします。required の空defaultも未設定状態として有効です。<code>reload=True</code> なら画像を開き直します。</li>
+                            <li>初期化は見えている項目の保存済みoverrideを削除してスキーマの <code>default</code> に戻し、hidden と map も既定へ戻します。キャンセルすると非表示データは開いたときの値へ戻ります。非 sync は適用時、<code>sync</code> の数値はすぐresetします。required の空defaultも未設定状態として有効です。<code>reload=True</code> なら画像を開き直します。</li>
                             <li>キャンセルは、そのダイアログでまだ保存していない変更を捨てます。<code>sync</code> で先に書いたプレビューも、開いた時点（最後の適用）へ戻します。<code>reload</code> 項目なら画像も開き直します。Esc / × も同じです。</li>
                             <li>値を変えたあとは <code>config_changed</code> を聞いて、サイドバーなどを更新してください。<code>reload=True</code> のソース開き直しはホストがやるので、重ねて <code>reload_current</code> しないでください。</li>
                         </ul>
                         <h4>設定サイドバー</h4>
                         <ul>
                             <li><a href="#register-config-sidebar"><code>register_config_sidebar</code></a> は <code>setup</code> で明示したときだけフォームをドックへ載せます。config があるだけでは自動登録しません。</li>
-                            <li>全項目をすぐ <code>set_config</code> します。数値だけ 500ms debounce。choice / font / color / charset / bool は変更直後です。<code>sync</code> は見ません。required の空は保存しません（ウィジェットは保存値へ戻します）。</li>
+                            <li>見えている項目をすぐ <code>set_config</code> します。<code>hidden</code> と <code>map</code> は出しません。数値だけ 500ms debounce。choice / font / color / charset / bool は変更直後です。<code>sync</code> は見ません。required の空は保存しません（ウィジェットは保存値へ戻します）。</li>
                             <li><code>reload=True</code> のキーを書いたあと host が <code>reload_current()</code> します（保存できたときだけ。リセット後は1回）。ページ位置を自前で保つプラグインは <code>reload</code> を付けず、<code>config_changed</code> から <code>reload_current(page)</code> してください。</li>
-                            <li>更新ボタンはありません。リセットは保存済みoverrideを削除してスキーマの <code>default</code> に戻します。required の空defaultも未設定状態として有効です。確認ダイアログのあとです。</li>
+                            <li>更新ボタンはありません。リセットは見えている項目の保存済みoverrideを削除してスキーマの <code>default</code> に戻し、hidden と map も既定へ戻します。required の空defaultも未設定状態として有効です。確認ダイアログのあとです。</li>
                             <li>フォームは他画面からの <code>config_changed</code> をウィジェットへ戻します。</li>
                         </ul>
 <pre class="api-example">def load(self, root, get_text, host):
@@ -907,7 +914,19 @@ beep = root.read_asset("sounds/beep.wav")</pre>
                             <div class="api-field-head">
                                 <span class="api-field-name">config_changed</span>
                             </div>
-                            <p>自プラグインの <code>set_config</code> のあと。payload は <code>{key, value}</code> です。他プラグインの変更は来ません。</p>
+                            <p>自プラグインの <code>set_config</code> のあと。payload は <code>{key, value}</code> です。他プラグインの変更は来ません。<code>map</code> の value は保存後の新しい補助オブジェクトです。</p>
+                        </div>
+                        <div class="api-field">
+                            <div class="api-field-head">
+                                <span class="api-field-name">private_config_clearing</span>
+                            </div>
+                            <p>非表示データを既定へ戻す直前。payload は <code>{"keys": [...]}</code> です。この時点では保存値が残っています。対象キーをここで書き換えても、続くリセットが優先します。サイドバーが隠れていても届きます。購読の例外では削除を止めません。</p>
+                        </div>
+                        <div class="api-field">
+                            <div class="api-field-head">
+                                <span class="api-field-name">private_config_cleared</span>
+                            </div>
+                            <p>非表示データを既定へ戻したあと。payload は同じ <code>{"keys": [...]}</code> です。この時点の <code>get_config</code> は既定です。購読の例外では削除を戻しません。</p>
                         </div>
 <pre class="api-example">def _on_current(payload):
     print(payload["folder"], payload["page"])

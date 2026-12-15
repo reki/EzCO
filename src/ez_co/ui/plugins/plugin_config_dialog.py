@@ -1,4 +1,6 @@
 """プラグインが登録したスキーマから設定ダイアログを作る。"""
+import copy
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -20,9 +22,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ez_co.plugins.config_map import MapConfig, export_json_map
 from ez_co.plugins.host import (
     coerce_field_value,
+    config_field_private,
     config_field_syncs,
+    config_field_visible,
     config_should_reload,
     is_config_empty,
 )
@@ -45,6 +50,30 @@ from ez_co.utils.language_manager import get_text
 _INVALID_STYLE = "border: 1px solid #c62828;"
 
 
+def confirm_clear_private_config(parent, host, plugin_id: str) -> bool:
+    """確認のあと、そのプラグインの非表示データを既定へ戻す。
+
+    Args:
+        parent: 確認ダイアログの親。
+        host: clear_private_config を持つホスト。
+        plugin_id: 対象プラグイン。
+
+    Returns:
+        了解して削除を始めたとき True。キャンセルは False。
+    """
+    reply = QMessageBox.question(
+        parent,
+        get_text("ui.plugin_private_config_clear"),
+        get_text("ui.plugin_private_config_clear_confirm"),
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        QMessageBox.StandardButton.No,
+    )
+    if reply != QMessageBox.StandardButton.Yes:
+        return False
+    host.clear_private_config(plugin_id)
+    return True
+
+
 class PluginConfigDialog(QDialog):
     """プラグインの設定を表で編集し、即時保存と必須の不足を扱う。"""
 
@@ -61,10 +90,14 @@ class PluginConfigDialog(QDialog):
         self._host = host
         self._plugin_id = plugin_id
         self._scoped = host.scoped(plugin_id)
-        self._fields = list(host.configs_for(plugin_id))
+        self._fields = [
+            field for field in host.configs_for(plugin_id) if config_field_visible(field)
+        ]
         self._widgets = {}
         self._name_items = {}
         self._snapshot = {}
+        self._private_snapshot = {}
+        self._private_preview = False
         self._dirty_sync = set()
         self._previewed_sync = set()
         self._reset_keys = set()
@@ -142,6 +175,10 @@ class PluginConfigDialog(QDialog):
         cancel_button = QPushButton(get_text("ui.cancel"))
         cancel_button.clicked.connect(self.reject)
         buttons.addWidget(reset_button)
+        if any(config_field_private(field) for field in self._host.configs_for(self._plugin_id)):
+            clear_button = QPushButton(get_text("ui.plugin_private_config_clear"))
+            clear_button.clicked.connect(self._clear_private)
+            buttons.addWidget(clear_button)
         buttons.addWidget(self._apply_button)
         buttons.addWidget(self._ok_button)
         buttons.addWidget(cancel_button)
@@ -261,6 +298,8 @@ class PluginConfigDialog(QDialog):
             field.key: read_value(field, self._widgets[field.key])
             for field in self._fields
         }
+        self._private_snapshot = self._read_private()
+        self._private_preview = False
         self._reset_keys.clear()
 
     def _center_widget(self, widget):
@@ -363,6 +402,10 @@ class PluginConfigDialog(QDialog):
         self._reload_if_needed([*pending, *written])
         return True
 
+    def _clear_private(self):
+        """確認のあと、このプラグインの非表示データを既定へ戻す。"""
+        confirm_clear_private_config(self, self._host, self._plugin_id)
+
     def _reset_to_defaults(self):
         """各項目を既定値にし、即時保存の項目は保存も戻す。"""
         self._sync_timer.stop()
@@ -382,16 +425,48 @@ class PluginConfigDialog(QDialog):
         finally:
             self._resetting = False
         self._reload_if_needed(written)
+        self._reset_private()
         self._refresh_required()
+
+    def _read_private(self) -> dict:
+        """非表示の現在値を、戻せる形で控える。
+
+        Returns:
+            キーから保存できる値への対応。
+        """
+        scoped = self._host.scoped(self._plugin_id)
+        saved = {}
+        for field in self._host.configs_for(self._plugin_id):
+            if not config_field_private(field):
+                continue
+            value = scoped.get_config(field.key, field.default)
+            if isinstance(value, MapConfig):
+                exported = export_json_map(value)
+                saved[field.key] = {} if exported is None else exported
+            else:
+                saved[field.key] = copy.deepcopy(value)
+        return saved
+
+    def _reset_private(self):
+        """非表示データを既定へ戻し、キャンセルで戻せるようにする。"""
+        if not any(config_field_private(field) for field in self._host.configs_for(self._plugin_id)):
+            return
+        self._private_preview = True
+        self._host.clear_private_config(self._plugin_id)
 
     def _restore_preview(self):
         """即時保存した値を、開いたときの値へ戻す。"""
         self._sync_timer.stop()
         self._dirty_sync.clear()
-        if not self._previewed_sync:
-            return
         scoped = self._host.scoped(self._plugin_id)
         restored = []
+        if self._private_preview:
+            for key, value in self._private_snapshot.items():
+                scoped.set_config(key, value)
+            self._private_preview = False
+        if not self._previewed_sync:
+            self._reload_if_needed(restored)
+            return
         for key in list(self._previewed_sync):
             field = self._field_for(key)
             if field is None:

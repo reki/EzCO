@@ -1248,6 +1248,8 @@
     "plugin_list": "Loaded plugins",
     "plugin_name": "Name",
     "plugin_no_plugins": "No valid plugins in the plugins folder",
+    "plugin_private_config_clear": "Clear hidden data",
+    "plugin_private_config_clear_confirm": "Hidden data returns to its defaults. Visible settings stay as they are.",
     "plugin_register_not_permitted": "A registration without permission",
     "plugin_register_wrong_phase": "This registration is not allowed at this stage",
     "plugin_sidebar_toggle": "Show/Hide {title} Sidebar",

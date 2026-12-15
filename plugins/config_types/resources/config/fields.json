@@ -289,5 +289,20 @@
     "description": "{need_texts_help}",
     "required": true,
     "multiple": true
+  },
+  {
+    "key": "note",
+    "value_type": "string",
+    "default": "hidden-sample",
+    "label": "{note}",
+    "description": "{note_help}",
+    "hidden": true
+  },
+  {
+    "key": "bookmarks",
+    "value_type": "map",
+    "default": {"bookmark1": "sample"},
+    "label": "{bookmarks}",
+    "description": "{bookmarks_help}"
   }
 ]

@@ -38,7 +38,7 @@
 | `error_setup/` | 確認用。`setup()` で例外を出す。[README](error_setup/README.md) |
 | `error_register/` | 確認用。マニフェストに無い `register_sidebar`。[README](error_register/README.md) |
 | `error_callback/` | 確認用。サイドバーの「エラー」ボタンでコールバック例外を出す。[README](error_callback/README.md) |
-| `config_types/` | 確認用。設定種別（bool / string / int / float / int_range / float_range / path / password / color / date / datetime / choice / font）を全部登録する。[README](config_types/README.md) |
+| `config_types/` | 確認用。設定種別（bool / string / int / float / int_range / float_range / path / password / color / date / datetime / choice / font / map）を全部登録する。[README](config_types/README.md) |
 | `example_filter/` | 確認用。表示フィルター。青緑の色とラベルを重ね、文字サイズを `int_range`（`sync` と `reload`）で変える。[README](example_filter/README.md) |
 | `auto_page/` | 見えているタブごとに、次ページまたは指定ページで送る。[README](auto_page/README.md) |
 

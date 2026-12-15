@@ -101,6 +101,8 @@ class ConfigTypesPlugin:
             "country_multi",
             "need_text",
             "need_texts",
+            "note",
+            "bookmarks",
             "style",
             "style_multi",
         ]

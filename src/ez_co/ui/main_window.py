@@ -1782,6 +1782,7 @@ class MainWindow(QMainWindow):
         register_builtin()
         menu = menubar.addMenu(get_text("ui.filter_menu"))
         pipe = [str(item) for item in (self.config.filters.get("pipe") or [])]
+        from ez_co.plugins.host import config_field_visible
         from ez_co.plugins.manager import get_plugin_manager
         host = get_plugin_manager().host
         for record in get_filter_registry().iter():
@@ -1801,7 +1802,9 @@ class MainWindow(QMainWindow):
             submenu.addAction(enable)
             has_settings = record.has_settings
             if record.plugin_id:
-                has_settings = bool(host.configs_for(record.plugin_id))
+                has_settings = any(
+                    config_field_visible(field) for field in host.configs_for(record.plugin_id)
+                )
             if has_settings:
                 settings_action = QAction(get_text("ui.settings"), self)
                 settings_action.triggered.connect(

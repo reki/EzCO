@@ -1248,6 +1248,8 @@
     "plugin_list": "読み込まれたプラグイン",
     "plugin_name": "名前",
     "plugin_no_plugins": "plugins フォルダに有効なプラグインがありません",
+    "plugin_private_config_clear": "非表示データを削除",
+    "plugin_private_config_clear_confirm": "非表示のデータを既定値に戻します。見えている設定は変わりません。",
     "plugin_register_not_permitted": "権限がない登録がありました",
     "plugin_register_wrong_phase": "この段階では登録できません",
     "plugin_sidebar_toggle": "{title}サイドバー 表示/非表示",

@@ -24,6 +24,7 @@ _FIELD_KEYS = frozenset(
         "multiple",
         "suffix",
         "required",
+        "hidden",
     }
 )
 # 設定 JSON で拒否する Enum 指定のキー。

@@ -10,7 +10,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ez_co.plugins.host import coerce_field_value, is_config_empty
+from ez_co.plugins.host import (
+    coerce_field_value,
+    config_field_private,
+    config_field_visible,
+    is_config_empty,
+)
 from ez_co.ui.plugins.config_widgets import (
     NUMERIC_TYPES,
     SYNC_RELOAD_IDLE_MS,
@@ -39,7 +44,9 @@ class PluginConfigForm(QWidget):
         self._host = host
         self._plugin_id = plugin_id
         self._scoped = host.scoped(plugin_id)
-        self._fields = list(host.configs_for(plugin_id))
+        self._fields = [
+            field for field in host.configs_for(plugin_id) if config_field_visible(field)
+        ]
         self._widgets = {}
         self._labels = {}
         self._reset_button = None
@@ -207,6 +214,8 @@ class PluginConfigForm(QWidget):
                     written.append(field)
         finally:
             self._applying = False
+        if any(config_field_private(field) for field in self._host.configs_for(self._plugin_id)):
+            self._host.clear_private_config(self._plugin_id)
         if any(field.reload for field in written):
             self._host.reload_current()
 

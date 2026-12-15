@@ -11,7 +11,7 @@ Test plugin. Registers every host config type and shows the stored values in a s
 | Entry | `plugin:ConfigTypesPlugin` |
 | LICENSE | Root `LICENSE.md` |
 
-Types: `bool` / `string` / `int` / `float` / `int_range` / `float_range` / `path` / `password` / `color` / `date` / `datetime` / `choice` / `font`. `date` and `datetime` store Unix seconds (number). `color` stores `#RRGGBB`. `password` uses DPAPI. `int_range` is an example of `sync=True` without `reload`.
+Types: `bool` / `string` / `int` / `float` / `int_range` / `float_range` / `path` / `password` / `color` / `date` / `datetime` / `choice` / `font` / `map`. `date` and `datetime` store Unix seconds (number). `color` stores `#RRGGBB`. `password` uses DPAPI. `int_range` is an example of `sync=True` without `reload`. A `hidden` string and `map` stay out of the config dialog and still show stored values in the sidebar. `map` is included when hidden data is cleared.
 
 ## Usage
 

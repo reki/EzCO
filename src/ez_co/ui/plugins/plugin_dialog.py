@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from ez_co.enums.archives import ArchiveInfo
 from ez_co.plugins.api import BUILTIN_PROVIDER_ID, SKIP_PROVIDER_ID, FileKind
+from ez_co.plugins.host import config_field_private, config_field_visible
 from ez_co.plugins.manager import get_plugin_manager
 from ez_co.utils.language_manager import get_text
 
@@ -49,12 +50,12 @@ PLUGIN_DEFAULT_WIDTHS = {
     "kind": 90,
     "extensions": 90,
     "status": 220,
-    "settings": 100,
+    "settings": 168,
     "license": 110,
 }
 # プラグイン一覧でこれより狭くしない列幅。
 PLUGIN_MIN_WIDTHS = {
-    "settings": 88,
+    "settings": 148,
     "license": 100,
 }
 # 拡張子一覧の列キー。
@@ -423,7 +424,7 @@ class PluginDialog(QDialog):
         self.plugin_table.setSortingEnabled(True)
 
     def _on_plugin_cell_clicked(self, row: int, column: int):
-        """設定項目がある行なら、ライセンスと有効以外のクリックで設定を開く。
+        """見えている設定がある行なら、ライセンスと有効以外のクリックで設定を開く。
 
         Args:
             row: 行番号。
@@ -443,7 +444,8 @@ class PluginDialog(QDialog):
         )
         if plugin is None or plugin.error:
             return
-        if not self.plugin_manager.host.configs_for(plugin.plugin_id):
+        fields = self.plugin_manager.host.configs_for(plugin.plugin_id)
+        if not any(config_field_visible(field) for field in fields):
             return
         self._open_plugin_config(plugin)
 
@@ -478,10 +480,16 @@ class PluginDialog(QDialog):
         from ez_co.plugins.zip_loader import peek_license
 
         fields = self.plugin_manager.host.configs_for(plugin.plugin_id)
+        visible = [field for field in fields if config_field_visible(field)]
+        private = [field for field in fields if config_field_private(field)]
         license_info = peek_license(plugin.zip_path)
-        if fields:
+        if visible:
             button = QPushButton(get_text("ui.settings"))
             button.clicked.connect(lambda _=False, item=plugin: self._open_plugin_config(item))
+            self._set_button_cell(index, "settings", button)
+        elif private:
+            button = QPushButton(get_text("ui.plugin_private_config_clear"))
+            button.clicked.connect(lambda _=False, item=plugin: self._clear_private_config(item))
             self._set_button_cell(index, "settings", button)
         else:
             self._set_dash_cells(index, "settings")
@@ -529,6 +537,16 @@ class PluginDialog(QDialog):
             self,
         )
         dialog.exec()
+
+    def _clear_private_config(self, plugin):
+        """確認のあと、そのプラグインの非表示データを既定へ戻す。
+
+        Args:
+            plugin: 消すプラグイン。
+        """
+        from ez_co.ui.plugins.plugin_config_dialog import confirm_clear_private_config
+
+        confirm_clear_private_config(self, self.plugin_manager.host, plugin.plugin_id)
 
     def _open_plugin_config(self, plugin):
         """プラグイン設定のダイアログを出す。

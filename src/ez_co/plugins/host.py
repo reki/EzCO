@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional
 
 from ez_co.filters.registry import FilterRecord, get_filter_registry
 from ez_co.plugins.api import FormatSpec, normalize_formats
+from ez_co.plugins.config_map import export_json_map, load_map_config, normalize_map_default
 from ez_co.plugins.config_schema import parse_config_json
 from ez_co.plugins.i18n import expand_plugin_text
 from ez_co.plugins.manifest import parse_permissions
@@ -45,6 +46,7 @@ _CONFIG_TYPES = (
     "charset",
     "language",
     "country",
+    "map",
 )
 # 設定ダイアログで即時保存できる数値型。
 _SYNC_CONFIG_TYPES = ("int", "float", "int_range", "float_range")
@@ -337,6 +339,7 @@ class ConfigField:
     suffix: str = ""
     required: bool = False
     enum_type: Optional[type] = None
+    hidden: bool = False
 
 
 def normalize_config_type(value_type) -> str:
@@ -379,6 +382,8 @@ def normalize_config_type(value_type) -> str:
         return "language"
     if name == "country":
         return "country"
+    if name == "map":
+        return "map"
     return "string"
 
 
@@ -407,6 +412,30 @@ def config_field_syncs(field: ConfigField) -> bool:
         sync が立っていて int、float、int_range、float_range なら True。
     """
     return bool(field.sync) and field.value_type in _SYNC_CONFIG_TYPES
+
+
+def config_field_private(field: ConfigField) -> bool:
+    """画面に出さず、一括削除の対象なら True。
+
+    Args:
+        field: 判定する項目。
+
+    Returns:
+        hidden か map なら True。
+    """
+    return bool(field.hidden) or field.value_type == "map"
+
+
+def config_field_visible(field: ConfigField) -> bool:
+    """コンフィグダイアログと設定サイドバーに出すなら True。
+
+    Args:
+        field: 判定する項目。
+
+    Returns:
+        非表示でなければ True。
+    """
+    return not config_field_private(field)
 
 
 def config_field_reloads(field: ConfigField) -> bool:
@@ -1119,8 +1148,10 @@ def coerce_field_value(field: ConfigField, value):
         value: 変換する値。複数なら列。
 
     Returns:
-        単一値、または値の列。空の複数は空リスト。
+        単一値、または値の列。空の複数は空リスト。map は新しい MapConfig。
     """
+    if field.value_type == "map":
+        return load_map_config(value, field.default)
     if not field.multiple:
         return _coerce_one(field, value)
     if value is None:
@@ -2008,7 +2039,7 @@ class PluginHost:
                 local_id=local_id,
                 title=str(title or local_id),
                 process=process,
-                has_settings=bool(self.configs_for(plugin_id)),
+                has_settings=any(config_field_visible(field) for field in self.configs_for(plugin_id)),
             )
         )
 
@@ -2160,6 +2191,7 @@ class PluginHost:
         multiple=False,
         suffix=None,
         required=False,
+        hidden=False,
     ) -> None:
         """設定項目を正規化して、台帳の同じキーを置き換える。
 
@@ -2181,6 +2213,7 @@ class PluginHost:
             multiple: 複数選択。
             suffix: 数値の接尾辞。数値以外は空にする。
             required: 空の保存を拒むか。
+            hidden: 画面に出さない印。map はこれがオフでも出さない。
         """
         self._deny_wrong_phase(plugin_id, "register_config")
         field_key = str(key or "").strip()
@@ -2202,9 +2235,18 @@ class PluginHost:
         many = bool(multiple)
         if enum_type is not None:
             default = _validate_enum_default(enum_type, default, many, plugin_id, field_key)
-        elif many:
+        elif many and kind != "map":
             default = _normalize_multiple_default(default)
         suffix_text = str(suffix or "") if kind in _NUMERIC_CONFIG_TYPES else ""
+        if kind == "map":
+            default = normalize_map_default(default)
+            many = False
+            suffix_text = ""
+            required = False
+            sync = False
+            reload = False
+            choice_rows = ()
+            enum_type = None
         field = ConfigField(
             key=field_key,
             value_type=kind,
@@ -2223,6 +2265,7 @@ class PluginHost:
             suffix=suffix_text,
             required=bool(required),
             enum_type=enum_type,
+            hidden=bool(hidden),
         )
         rows = [item for item in self._config_fields.get(plugin_id, []) if item.key != field_key]
         rows.append(field)
@@ -2304,6 +2347,22 @@ class PluginHost:
             保存できれば True。必須が空、暗号化失敗、DB 無しは False。
         """
         field = self._field_for(plugin_id, key)
+        if field is not None and field.value_type == "map":
+            plain = export_json_map(value)
+            if plain is None:
+                return False
+            if self._db is None:
+                ok = False
+            else:
+                ok = bool(self._db.set_plugin_setting(plugin_id, key, plain))
+            if notify:
+                self.emit(
+                    "config_changed",
+                    {"key": str(key or ""), "value": load_map_config(plain)},
+                    plugin_id=plugin_id,
+                )
+                self._notify_after_plugin_config(plugin_id)
+            return ok
         plain = coerce_field_value(field, value) if field is not None else value
         if field is not None and field.required and is_config_empty(field, plain):
             logger.debug(
@@ -2380,6 +2439,22 @@ class PluginHost:
         )
         self._notify_after_plugin_config(plugin_id)
         return True
+
+    def clear_private_config(self, plugin_id: str) -> None:
+        """非表示の保存値を消し、前後にそのプラグインへ知らせる。
+
+        Args:
+            plugin_id: 対象プラグイン。
+        """
+        keys = [
+            field.key
+            for field in self.configs_for(plugin_id)
+            if config_field_private(field)
+        ]
+        self.emit("private_config_clearing", {"keys": list(keys)}, plugin_id=plugin_id)
+        for key in keys:
+            self._reset_plugin_config(plugin_id, key)
+        self.emit("private_config_cleared", {"keys": list(keys)}, plugin_id=plugin_id)
 
     def _app_config_snapshot(self):
         """アプリ設定のうち language、viewer、cache、ui_font だけを読み取り専用で返す。
@@ -2760,6 +2835,7 @@ class ScopedPluginHost:
         multiple=False,
         suffix=None,
         required=False,
+        hidden=False,
     ) -> None:
         """このプラグインの設定項目を登録する。
 
@@ -2780,6 +2856,7 @@ class ScopedPluginHost:
             multiple: 複数選択。
             suffix: 数値の接尾辞。
             required: 空の保存を拒むか。
+            hidden: 画面に出さない印。map はこれがオフでも出さない。
         """
         self._host._register_config(
             self._plugin_id,
@@ -2799,6 +2876,7 @@ class ScopedPluginHost:
             multiple,
             suffix,
             required,
+            hidden,
         )
 
     def get_config(self, key: str, default: Any = None):
