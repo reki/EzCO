@@ -56,6 +56,7 @@ from ez_co.ui.docks.tab_list_toolbar import TabListToolbar
 from ez_co.ui.dialogs.bookmark_dialog import BookmarkDialog
 from ez_co.ui.docks.image_slide_sidebar import ImageSlideSidebar
 from ez_co.ui.docks.page_slider import PageSlider
+from ez_co.ui.docks.sidebar_keys import install_sidebar_key_filter
 from ez_co.ui.dialogs.pdf_password_dialog import CLOSE_APP_RESULT, ArchivePasswordDialog
 from ez_co.ui.viewer.tab_commands import (
     close_left_indexes,
@@ -225,6 +226,7 @@ class MainWindow(QMainWindow):
             plugin_session: プラグインの起動結線。無ければ作る。
         """
         super().__init__()
+        install_sidebar_key_filter()
         self.config = config
         self.is_fullscreen = False
         self.db_manager = db_manager or DatabaseManager(config)

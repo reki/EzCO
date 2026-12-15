@@ -312,8 +312,11 @@ def connect_value_changed(widget, callback):
     if isinstance(widget, (QComboBox, FilterCombo)):
         widget.currentIndexChanged.connect(lambda _=None: callback())
         return
-    if isinstance(widget, (QSpinBox, QDoubleSpinBox, QDateEdit, QDateTimeEdit)):
+    if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
         widget.valueChanged.connect(lambda _=None: callback())
+        return
+    if isinstance(widget, (QDateEdit, QDateTimeEdit)):
+        widget.dateTimeChanged.connect(lambda _=None: callback())
         return
     if isinstance(widget, QFontComboBox):
         widget.currentFontChanged.connect(lambda _=None: callback())
