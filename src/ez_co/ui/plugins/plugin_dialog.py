@@ -25,8 +25,32 @@ from ez_co.plugins.host import config_field_private, config_field_visible
 from ez_co.plugins.manager import get_plugin_manager
 from ez_co.utils.language_manager import get_text
 
-# プラグイン一覧の列キー。
-PLUGIN_COLUMNS = ("enabled", "name", "id", "version", "description", "kind", "extensions", "status", "settings", "license")
+# プラグイン一覧の列キー。有効の次が設定、ライセンス、名前。
+PLUGIN_COLUMNS = (
+    "enabled",
+    "settings",
+    "license",
+    "name",
+    "id",
+    "version",
+    "description",
+    "kind",
+    "extensions",
+    "status",
+)
+# 設定とライセンスが末尾だったときの列順。これと一致する保存だけ新しい順へ移す。
+PLUGIN_LEGACY_ORDER = (
+    "enabled",
+    "name",
+    "id",
+    "version",
+    "description",
+    "kind",
+    "extensions",
+    "status",
+    "settings",
+    "license",
+)
 # プラグイン一覧の列キーと、見出しの言語キー。
 PLUGIN_HEADER_KEYS = {
     "enabled": "ui.plugin_enabled",
@@ -50,12 +74,14 @@ PLUGIN_DEFAULT_WIDTHS = {
     "kind": 90,
     "extensions": 90,
     "status": 220,
-    "settings": 168,
+    "settings": 112,
     "license": 110,
 }
+# 設定列の旧既定幅。これと一致する保存だけ新しい幅へ移す。
+PLUGIN_LEGACY_SETTINGS_WIDTH = 168
 # プラグイン一覧でこれより狭くしない列幅。
 PLUGIN_MIN_WIDTHS = {
-    "settings": 148,
+    "settings": 96,
     "license": 100,
 }
 # 拡張子一覧の列キー。
@@ -149,7 +175,7 @@ class PluginDialog(QDialog):
         self._prepare_table(self.plugin_table)
         self.plugin_table.cellClicked.connect(self._on_plugin_cell_clicked)
         self.plugin_table.setSortingEnabled(True)
-        layout.addWidget(self.plugin_table, 1)
+        layout.addWidget(self.plugin_table, 2)
         self._fill_plugin_table()
         self._restore_table_layout(self.plugin_table, PLUGIN_COLUMNS, PLUGIN_DEFAULT_WIDTHS, "plugin_table")
 
@@ -169,7 +195,7 @@ class PluginDialog(QDialog):
         self._prepare_table(self.ext_table)
         self.ext_table.horizontalHeader().sectionClicked.connect(self._on_ext_header_clicked)
         self.ext_table.setSortingEnabled(False)
-        layout.addWidget(self.ext_table, 2)
+        layout.addWidget(self.ext_table, 3)
         self._render_extension_table()
         self._restore_table_layout(self.ext_table, EXT_COLUMNS, EXT_DEFAULT_WIDTHS, "ext_table")
 
@@ -243,7 +269,7 @@ class PluginDialog(QDialog):
         return state if isinstance(state, dict) else {}
 
     def _restore_table_layout(self, table: QTableWidget, keys, default_widths, state_key: str):
-        """保存された幅と列順を表へ戻す。保存に無い列は、既定順で直前にある列の次へ入れる。
+        """保存された幅と列順を表へ戻す。保存に無い列は、既定順で直前にある列の次へ入れる。旧既定と一致する列順だけ、新しい既定へ移す。設定列は、旧既定幅と一致する保存だけ新しい幅へ移す。
 
         Args:
             table: 戻す表。
@@ -262,10 +288,14 @@ class PluginDialog(QDialog):
                     except (TypeError, ValueError):
                         # 保存された列幅が整数でないときは捨てて、既定幅のままにする。
                         pass
+        if widths.get("settings") == PLUGIN_LEGACY_SETTINGS_WIDTH:
+            widths["settings"] = default_widths.get("settings", widths["settings"])
         for logical, key in enumerate(keys):
             table.setColumnWidth(logical, widths[key])
 
         order = [key for key in (state.get("order") or []) if key in keys]
+        if tuple(order) == PLUGIN_LEGACY_ORDER and tuple(keys) == PLUGIN_COLUMNS:
+            order = list(PLUGIN_COLUMNS)
         for key in keys:
             if key in order:
                 continue
@@ -343,7 +373,7 @@ class PluginDialog(QDialog):
         return get_text("ui.plugin_kind_file")
 
     def _fill_plugin_table(self):
-        """読み込めたプラグイン、読み飛ばし、失敗を表に出す。"""
+        """読み込めたプラグイン、読み飛ばし、失敗を表に出し、名前の昇順にする。"""
         rows = list(self.plugin_manager.plugins)
         skipped = list(self.plugin_manager.skipped)
         failed = list(self.plugin_manager.failed)
@@ -422,6 +452,7 @@ class PluginDialog(QDialog):
             return
         self.plugin_table.resizeRowsToContents()
         self.plugin_table.setSortingEnabled(True)
+        self.plugin_table.sortByColumn(self._column("name"), Qt.SortOrder.AscendingOrder)
 
     def _on_plugin_cell_clicked(self, row: int, column: int):
         """見えている設定がある行なら、ライセンスと有効以外のクリックで設定を開く。
@@ -444,7 +475,11 @@ class PluginDialog(QDialog):
         )
         if plugin is None or plugin.error:
             return
-        fields = self.plugin_manager.host.configs_for(plugin.plugin_id)
+        host = self.plugin_manager.host
+        if host.has_config_dialog(plugin_id):
+            host.open_config_dialog(plugin_id, self)
+            return
+        fields = host.configs_for(plugin_id)
         if not any(config_field_visible(field) for field in fields):
             return
         self._open_plugin_config(plugin)
@@ -479,11 +514,16 @@ class PluginDialog(QDialog):
         """
         from ez_co.plugins.zip_loader import peek_license
 
-        fields = self.plugin_manager.host.configs_for(plugin.plugin_id)
+        host = self.plugin_manager.host
+        fields = host.configs_for(plugin.plugin_id)
         visible = [field for field in fields if config_field_visible(field)]
         private = [field for field in fields if config_field_private(field)]
         license_info = peek_license(plugin.zip_path)
-        if visible:
+        if host.has_config_dialog(plugin.plugin_id):
+            button = QPushButton(get_text("ui.settings"))
+            button.clicked.connect(lambda _=False, item=plugin: host.open_config_dialog(item.plugin_id, self))
+            self._set_button_cell(index, "settings", button)
+        elif visible:
             button = QPushButton(get_text("ui.settings"))
             button.clicked.connect(lambda _=False, item=plugin: self._open_plugin_config(item))
             self._set_button_cell(index, "settings", button)

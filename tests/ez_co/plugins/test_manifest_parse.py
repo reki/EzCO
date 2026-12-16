@@ -40,6 +40,7 @@ def test_parse_manifest_reads_required_fields():
     assert dict(manifest.permissions) == {}
     assert manifest.formats == ()
     assert manifest.sidebar is False
+    assert manifest.config_dialog is False
 
 
 @pytest.mark.parametrize(
@@ -87,6 +88,37 @@ def test_parse_manifest_reads_filter_permission():
     """filter の true が真として残らない。"""
     manifest = parse_manifest(_valid(permissions={"filter": True}))
     assert manifest.permissions["filter"] is True
+
+
+def test_parse_manifest_reads_file_list_permission():
+    """file_list の true が真として残らない。"""
+    manifest = parse_manifest(_valid(permissions={"file_list": True}))
+    assert manifest.permissions["file_list"] is True
+
+
+def test_parse_manifest_reads_file_list_permission_false():
+    """file_list の false が偽として残らない。"""
+    manifest = parse_manifest(_valid(permissions={"file_list": False}))
+    assert manifest.permissions["file_list"] is False
+
+
+@pytest.mark.parametrize("value", ["false", "true", 1, 0, None])
+def test_parse_manifest_rejects_non_bool_file_list_permission(value):
+    """file_list が bool でなくても manifest.permissions.file_list の ValueError にならない。"""
+    with pytest.raises(ValueError, match="manifest.permissions.file_list"):
+        parse_manifest(_valid(permissions={"file_list": value}))
+
+
+def test_parse_manifest_reads_config_dialog():
+    """config_dialog の true が真として残らない。"""
+    manifest = parse_manifest(_valid(config_dialog=True))
+    assert manifest.config_dialog is True
+
+
+def test_parse_manifest_rejects_non_bool_config_dialog():
+    """config_dialog が文字列でも manifest.config_dialog の ValueError にならない。"""
+    with pytest.raises(ValueError, match="manifest.config_dialog"):
+        parse_manifest(_valid(config_dialog="yes"))
 
 
 def test_parse_manifest_reads_filter_permission_false():
@@ -170,3 +202,48 @@ def test_parse_manifest_rejects_invalid_sidebar():
     """sidebar が文字列でも manifest.sidebar の ValueError にならない。"""
     with pytest.raises(ValueError, match="manifest.sidebar"):
         parse_manifest(_valid(sidebar="yes"))
+
+
+def test_localized_name_ignores_current_language():
+    """言語 map の name が今の言語を見ず、無い説明を英語にする。"""
+    from ez_co.utils.language_manager import language_manager
+
+    previous = language_manager.get_current_language()
+    try:
+        assert language_manager.set_language("en")
+        manifest = parse_manifest(_valid(
+            name={"ja": "日本語名", "en": "English"},
+            description={"ja": "説明"},
+        ))
+        assert manifest.name == "English"
+        assert manifest.description == "説明"
+        assert language_manager.set_language("ja")
+        assert manifest.name == "日本語名"
+        assert manifest.description == "説明"
+    finally:
+        language_manager.set_language(previous)
+
+
+def test_blank_current_name_skips_fallback():
+    """今の言語の name が空白でも、フォールバックの文言を見ない。"""
+    from ez_co.utils.language_manager import language_manager
+
+    previous = language_manager.get_current_language()
+    try:
+        assert language_manager.set_language("en")
+        manifest = parse_manifest(_valid(name={"en": "  ", "ja": "代替"}))
+        assert manifest.name == "代替"
+    finally:
+        language_manager.set_language(previous)
+
+
+def test_localized_name_accepts_a_list():
+    """name が配列でも読み込める。"""
+    with pytest.raises(ValueError, match="manifest.name"):
+        parse_manifest(_valid(name=["Example"]))
+
+
+def test_blank_localized_name_is_accepted():
+    """name の今の言語もフォールバックも空白なら読み込める。"""
+    with pytest.raises(ValueError, match="manifest.name is required"):
+        parse_manifest(_valid(name={"ja": "  ", "en": ""}))

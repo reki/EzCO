@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QFileDialog, QMessageBox, QInputDialog,
     QApplication, QLabel, QDockWidget,
     QDialog,
+    QMenu,
 )
 from PySide6.QtCore import Qt, QTimer, QRect, QEvent, QPoint, QByteArray
 from PySide6.QtGui import (
@@ -215,6 +216,23 @@ class GestureOverlayWidget(QWidget):
         painter.end()
 
 
+def open_tab_reload_order(count: int, current: int) -> list[int]:
+    """開いているタブを、今のタブから順に並べる。
+
+    Args:
+        count: タブ数。
+        current: 今のタブ。範囲外なら先頭。
+
+    Returns:
+        読み直す順のインデックス。
+    """
+    if count <= 0:
+        return []
+    if not 0 <= current < count:
+        current = 0
+    return [current] + [index for index in range(count) if index != current]
+
+
 class MainWindow(QMainWindow):
     """メインウィンドウ"""
     def __init__(self, config: Config, db_manager=None, plugin_session=None):
@@ -306,6 +324,28 @@ class MainWindow(QMainWindow):
         """
         return bool(self._reload_current_pane_files(page))
 
+    def reload_open_tabs_for_plugin(self) -> bool:
+        """プラグインから、開いているタブを今のタブから読み直す。
+
+        Returns:
+            タブがあれば True。
+        """
+        if not hasattr(self, "tab_widget"):
+            return bool(self._reload_current_pane_files())
+        count = self.tab_widget.count()
+        current = self.tab_widget.currentIndex()
+        order = open_tab_reload_order(count, current)
+        if not order:
+            return False
+        for index in order:
+            self.tab_widget.blockSignals(True)
+            self.tab_widget.setCurrentIndex(index)
+            self.tab_widget.blockSignals(False)
+            self._reload_current_pane_files()
+        if 0 <= current < count:
+            self.tab_widget.setCurrentIndex(current)
+        return True
+
     def _plugin_settings_visible(self) -> bool:
         """設定メニューにプラグイン設定を出すか。
 
@@ -328,6 +368,12 @@ class MainWindow(QMainWindow):
         session = getattr(self, "plugin_session", None)
         if session is not None:
             session.readd_sidebar_actions()
+
+    def _readd_plugin_menu_actions(self):
+        """機能／拡張のメニューにプラグインアクションを載せ直す。"""
+        session = getattr(self, "plugin_session", None)
+        if session is not None:
+            session.readd_plugin_actions()
 
     @property
     def current_pane(self) -> Optional[ViewerPane]:
@@ -891,9 +937,11 @@ class MainWindow(QMainWindow):
 
         # 機能／拡張メニュー
         extensions_menu = menubar.addMenu(get_text("ui.extensions"))
+        self.extensions_menu = extensions_menu
 
         # サイドバーサブメニュー
         self.sidebar_submenu = extensions_menu.addMenu(get_text("ui.sidebar"))
+        self.plugin_submenu = QMenu(get_text("ui.plugins"), self)
 
         # ブックマーク表示/非表示
         self.bookmark_action = QAction(get_text("ui.bookmarks"), self)
@@ -923,6 +971,7 @@ class MainWindow(QMainWindow):
         self.sidebar_submenu.addAction(self.image_slide_action)
 
         self._readd_plugin_sidebar_actions()
+        self._readd_plugin_menu_actions()
 
         # セパレータ
         extensions_menu.addSeparator()
@@ -975,6 +1024,7 @@ class MainWindow(QMainWindow):
             if hasattr(self, "page_slider_dock"):
                 self.page_slider_action.setChecked(self.page_slider_dock.isVisible())
             self._readd_plugin_sidebar_actions()
+            self._readd_plugin_menu_actions()
 
     def apply_runtime_overrides_to_menu(self):
         """ランタイムオーバーライドが適用されている設定項目に対応するメニューアクションを非活性化"""
@@ -2027,6 +2077,7 @@ class MainWindow(QMainWindow):
             self.tab_list_action.setChecked(self.tab_list_dock.isVisible())
             self.image_slide_action.setChecked(self.image_slide_dock.isVisible())
             self._readd_plugin_sidebar_actions()
+            self._readd_plugin_menu_actions()
         if hasattr(self, "page_slider_dock"):
             self.page_slider.set_compact(not self.page_slider_dock.isFloating())
             if hasattr(self, "page_slider_action"):

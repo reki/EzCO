@@ -10,6 +10,8 @@ from ez_co.ui.plugins.plugin_dialog import (
     PLUGIN_COLUMNS,
     PLUGIN_DEFAULT_WIDTHS,
     PLUGIN_HEADER_KEYS,
+    PLUGIN_LEGACY_ORDER,
+    PLUGIN_MIN_WIDTHS,
     PluginDialog,
 )
 from ez_co.utils.language_manager import get_text
@@ -106,6 +108,75 @@ def test_saved_order_inserts_description_after_version():
     dialog._restore_table_layout(table, PLUGIN_COLUMNS, PLUGIN_DEFAULT_WIDTHS, "plugin_table")
     visual = _visual_keys(table)
     assert visual[visual.index("version") + 1] == "description"
+
+
+def test_missing_saved_order_uses_settings_before_name():
+    """保存が無いと、設定とライセンスが名前の前に来ない。"""
+    dialog = PluginDialog.__new__(PluginDialog)
+    dialog.config = SimpleNamespace(plugins={})
+    table = QTableWidget(0, len(PLUGIN_COLUMNS))
+    dialog._restore_table_layout(table, PLUGIN_COLUMNS, PLUGIN_DEFAULT_WIDTHS, "plugin_table")
+    visual = _visual_keys(table)
+    assert visual[:4] == ["enabled", "settings", "license", "name"]
+
+
+def test_exact_legacy_order_moves_settings_before_name():
+    """旧既定の列順を保存していても、設定とライセンスが末尾のまま残る。"""
+    dialog = PluginDialog.__new__(PluginDialog)
+    dialog.config = SimpleNamespace(
+        plugins={
+            "dialog": {
+                "plugin_table": {
+                    "order": list(PLUGIN_LEGACY_ORDER),
+                    "widths": {},
+                }
+            }
+        }
+    )
+    table = QTableWidget(0, len(PLUGIN_COLUMNS))
+    dialog._restore_table_layout(table, PLUGIN_COLUMNS, PLUGIN_DEFAULT_WIDTHS, "plugin_table")
+    visual = _visual_keys(table)
+    assert visual[:4] == ["enabled", "settings", "license", "name"]
+
+
+def test_custom_order_keeps_settings_after_name():
+    """自分で並べた列順が、設定を名前の前へ移してしまう。"""
+    dialog = PluginDialog.__new__(PluginDialog)
+    custom = ["enabled", "name", "settings", "license", "id", "version", "description", "kind", "extensions", "status"]
+    dialog.config = SimpleNamespace(
+        plugins={"dialog": {"plugin_table": {"order": custom, "widths": {}}}}
+    )
+    table = QTableWidget(0, len(PLUGIN_COLUMNS))
+    dialog._restore_table_layout(table, PLUGIN_COLUMNS, PLUGIN_DEFAULT_WIDTHS, "plugin_table")
+    assert _visual_keys(table) == custom
+
+
+def test_settings_column_keeps_the_wide_default():
+    """設定列の既定幅が 168 のまま、最小幅がそれより広い。"""
+    assert PLUGIN_DEFAULT_WIDTHS["settings"] == 112
+    assert PLUGIN_MIN_WIDTHS["settings"] <= PLUGIN_DEFAULT_WIDTHS["settings"]
+
+
+def test_saved_settings_width_of_168_stays_wide():
+    """設定列の保存幅が旧既定の 168 でも、112 にならない。"""
+    dialog = PluginDialog.__new__(PluginDialog)
+    dialog.config = SimpleNamespace(
+        plugins={"dialog": {"plugin_table": {"order": [], "widths": {"settings": 168}}}}
+    )
+    table = QTableWidget(0, len(PLUGIN_COLUMNS))
+    dialog._restore_table_layout(table, PLUGIN_COLUMNS, PLUGIN_DEFAULT_WIDTHS, "plugin_table")
+    assert table.columnWidth(PLUGIN_COLUMNS.index("settings")) == 112
+
+
+def test_custom_settings_width_is_replaced():
+    """自分で変えた設定列の幅が、新しい既定へ戻る。"""
+    dialog = PluginDialog.__new__(PluginDialog)
+    dialog.config = SimpleNamespace(
+        plugins={"dialog": {"plugin_table": {"order": [], "widths": {"settings": 200}}}}
+    )
+    table = QTableWidget(0, len(PLUGIN_COLUMNS))
+    dialog._restore_table_layout(table, PLUGIN_COLUMNS, PLUGIN_DEFAULT_WIDTHS, "plugin_table")
+    assert table.columnWidth(PLUGIN_COLUMNS.index("settings")) == 200
 
 
 def test_loaded_row_shows_manifest_description_and_tooltip():

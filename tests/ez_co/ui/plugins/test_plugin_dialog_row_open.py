@@ -26,7 +26,10 @@ def _dialog(plugins, fields_for):
         plugins=plugins,
         skipped=[],
         failed=[],
-        host=SimpleNamespace(configs_for=lambda plugin_id: fields_for.get(plugin_id, [])),
+        host=SimpleNamespace(
+            configs_for=lambda plugin_id: fields_for.get(plugin_id, []),
+            has_config_dialog=lambda plugin_id: False,
+        ),
     )
     dialog._enabled = {}
     dialog.plugin_table = QTableWidget(0, len(PLUGIN_COLUMNS))

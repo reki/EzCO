@@ -1,10 +1,16 @@
 {
   "id": "com.ezco.example.filter",
-  "name": "Example Filter",
+  "name": {
+    "ja": "表示フィルターのサンプル",
+    "en": "Example Filter"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:ExampleFilterPlugin",
-  "description": "Sample display filter. Overlays a teal tint and label so it is obvious the filter ran. Font size is an int_range with sync and reload.",
+  "description": {
+    "ja": "表示フィルターのサンプル。動いたと分かるように青緑の色とラベルを重ねます。文字サイズは sync と reload 付きの int_range です。",
+    "en": "Sample display filter. Overlays a teal tint and label so it is obvious the filter ran. Font size is an int_range with sync and reload."
+  },
   "author": "EzCo",
   "permissions": {
     "filter": true

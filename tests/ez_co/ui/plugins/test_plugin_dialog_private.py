@@ -154,7 +154,8 @@ def test_private_only_row_click_does_not_open_settings():
         skipped=[],
         failed=[],
         host=SimpleNamespace(
-            configs_for=lambda plugin_id: [ConfigField(key="bookmarks", value_type="map")]
+            configs_for=lambda plugin_id: [ConfigField(key="bookmarks", value_type="map")],
+            has_config_dialog=lambda plugin_id: False,
         ),
     )
     dialog.plugin_table = QTableWidget(1, len(PLUGIN_COLUMNS))

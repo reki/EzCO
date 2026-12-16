@@ -1,10 +1,16 @@
 {
   "id": "com.ezco.auto_page",
-  "name": "Auto Page",
+  "name": {
+    "ja": "自動改ページ",
+    "en": "Auto Page"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:AutoPagePlugin",
-  "description": "Turns pages on a timer for each visible tab.",
+  "description": {
+    "ja": "見えているタブごとに、間隔を置いてページを送ります。",
+    "en": "Turns pages on a timer for each visible tab."
+  },
   "author": "EzCo",
   "sidebar": true,
   "permissions": {

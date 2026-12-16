@@ -229,7 +229,8 @@ def test_open_archive_refreshes_the_map(tmp_path, monkeypatch):
     archive = tmp_path / "book.zip"
     pages = _virtual_pages(archive, 4)
     handler._resolve_handler = lambda file_path: SimpleNamespace(plugin=object(), is_archive=True)
-    handler._expand_archive = lambda file_path: pages
+    handler.plugin_manager = SimpleNamespace(host=SimpleNamespace(has_file_filters=lambda: False))
+    handler._expand_archive = lambda file_path, apply_filter=True: pages
 
     assert handler._open_archive(archive) is True
     assert handler._cache_key_to_index[handler._cache_key_for_file(pages[2])] == 2

@@ -71,3 +71,22 @@ def test_peek_manifest_generated_zip(tmp_path, zip_plugin):
     info = peek_manifest(zip_path)
     assert info["id"] == "com.example.zipped"
     assert info["name"] == "Zipped"
+
+
+def test_peek_manifest_localized_name_stays_a_dict(tmp_path, dir_plugin):
+    """言語 map の name と description が dict のまま返る。"""
+    from ez_co.utils.language_manager import language_manager
+
+    root = dir_plugin(tmp_path, plugin_id="com.example.named")
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest["name"] = {"ja": "日本語", "en": "English"}
+    manifest["description"] = {"ja": "説明", "en": "Desc"}
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    previous = language_manager.get_current_language()
+    try:
+        assert language_manager.set_language("en")
+        info = peek_manifest(root)
+        assert info["name"] == "English"
+        assert info["description"] == "Desc"
+    finally:
+        language_manager.set_language(previous)

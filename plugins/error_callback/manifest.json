@@ -1,10 +1,16 @@
 {
   "id": "com.ezco.error_callback",
-  "name": "Error Callback Probe",
+  "name": {
+    "ja": "エラーコールバックサンプル",
+    "en": "Error Callback Probe"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:ErrorCallbackPlugin",
-  "description": "Test plugin with a sidebar Error button that raises. Not for production.",
+  "description": {
+    "ja": "サイドバーのエラーボタンで例外を出す確認用。本番では使いません。",
+    "en": "Test plugin with a sidebar Error button that raises. Not for production."
+  },
   "author": "EzCo",
   "sidebar": true
 }

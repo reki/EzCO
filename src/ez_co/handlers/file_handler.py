@@ -701,7 +701,7 @@ class FileHandler:
                                 skipped_archives.append(str(archive_path))
                                 continue
                             # アーカイブ全体を展開してcurrent_filesに追加
-                            archive_files = self._expand_archive(archive_path)
+                            archive_files = self._expand_archive(archive_path, apply_filter=True)
                             if archive_files:
                                 # 指定された画像のインデックスを探す
                                 target_index = 0
@@ -729,7 +729,10 @@ class FileHandler:
                     self.current_files.extend(directory_files)
                 elif file_path.is_file():
                     logger.info(get_log_text("debug_adding_single_file", file_path=file_path))
-                    self.current_files.append(file_path)
+                    if self._is_handled_archive(file_path):
+                        self.current_files.append(file_path)
+                    else:
+                        self.current_files.extend(self._filter_opened_list([file_path], file_path))
                 else:
                     logger.warning(get_log_text("file_handler_file_not_found", file=file))
             self._rebuild_file_index_map()
@@ -832,6 +835,7 @@ class FileHandler:
             logger.info(get_log_text("debug_skipped_archives_during_directory_scan", skipped_archives=skipped_archives))
         # 自然順序でソート
         files.sort(key=natural_sort_key)
+        files = self._filter_opened_list(files, directory)
         logger.info(get_log_text("debug_directory_scan_completed", file_count=len(files)))
         logger.info(get_log_text("debug_found_files", files_list=files))
         return files
@@ -893,7 +897,7 @@ class FileHandler:
                     skipped_archives.append(str(path))
                     return
                 logger.info(get_log_text("debug_expanding_archive", archive_path=path))
-                archive_files = self._expand_archive(path)
+                archive_files = self._expand_archive(path, apply_filter=False)
                 logger.info(get_log_text("debug_archive_contains_images", archive_path=path, image_count=len(archive_files)))
                 files.extend(archive_files)
             else:
@@ -1089,33 +1093,98 @@ class FileHandler:
                 )
             return entries
 
-    def _expand_archive(self, archive_path: Path) -> List[Path]:
+    def _filter_opened_list(self, files: list, root: Path) -> list:
+        """開いたルートに対し、登録済みの一覧フィルタがあれば1回掛ける。
+
+        Args:
+            files: フィルタ前のパス。
+            root: EzCo が開いたフォルダまたはファイル。
+
+        Returns:
+            残すパス。フィルタが無ければ files そのもの。
+        """
+        manager = self._get_plugin_manager()
+        host = getattr(manager, "host", None)
+        if host is None or not host.has_file_filters():
+            return files
+        from ez_co.plugins.host import FileListEntry
+
+        root_text = Path(root).as_posix()
+        entries = [self._file_list_entry(item, root_text) for item in files]
+        kept = host.filter_file_list(entries)
+        return [entry.source for entry in kept]
+
+    def _file_list_entry(self, item, root_text: str):
+        """パスを一覧フィルタの1件にする。
+
+        Args:
+            item: ファイルパス、または仮想パス。
+            root_text: 開いたルート。区切りは /。
+
+        Returns:
+            FileListEntry。
+        """
+        from ez_co.plugins.host import FileListEntry
+
+        text = str(item)
+        if VirtualPathHandler.is_virtual_path(text):
+            parsed = VirtualPathHandler.parse_virtual_path(text)
+            if parsed is not None:
+                archive_path, inner = parsed
+                inner_text = str(inner).replace("\\", "/")
+                return FileListEntry(
+                    "archive",
+                    Path(archive_path).as_posix(),
+                    Path(inner_text).name,
+                    inner_text,
+                    root_text,
+                    item,
+                )
+        path = Path(text)
+        return FileListEntry("file", path.as_posix(), path.name, "", root_text, item)
+
+    def _expand_archive(self, archive_path: Path, *, apply_filter: bool = True) -> List[Path]:
         """アーカイブファイル内の画像ファイルを展開する。
 
         Args:
             archive_path: アーカイブのパス。
+            apply_filter: True なら、この書庫を開いたルートとして一覧フィルタを掛ける。
 
         Returns:
             画像の仮想パス。失敗時やパスワードを得られないときは空のことがある。
         """
         logger.info(get_log_text("debug_expanding_archive", archive_path=archive_path))
         files = []
+
+        def finish(found):
+            """開いた書庫をルートにして、必要なら一覧フィルタを掛ける。
+
+            Args:
+                found: 展開したパス。
+
+            Returns:
+                残すパス。
+            """
+            if apply_filter:
+                return self._filter_opened_list(found, archive_path)
+            return found
+
         try:
             decision = self._resolve_handler(archive_path)
             if decision.plugin and decision.is_archive:
                 files = self._expand_plugin_archive(archive_path, decision.plugin)
                 files.sort(key=natural_sort_key)
                 logger.info(get_log_text("debug_expanded_images_from_archive", archive_path=archive_path, image_count=len(files)))
-                return files
+                return finish(files)
             archive_type = ArchiveInfo.get_archive_type_by_path(str(archive_path))
             if archive_type is None:
                 logger.error(get_log_text("debug_unknown_archive_type", archive_path=archive_path))
-                return files
+                return finish(files)
             internal_name = ArchiveInfo.get_internal_name(archive_type)
             if archive_type in PASSWORD_ARCHIVE_TYPES:
                 if not self._ensure_archive_unlocked(str(archive_path)):
                     logger.warning(get_log_text("debug_archive_password_cancelled", file_path=archive_path))
-                    return files
+                    return finish(files)
             if archive_type in (ArchiveType.ZIP, ArchiveType.CBZ):
                 with open_zip(archive_path) as archive:
                     apply_zip_password(archive, str(archive_path))
@@ -1182,7 +1251,7 @@ class FileHandler:
         # 自然順序でソート
         files.sort(key=natural_sort_key)
         logger.info(get_log_text("debug_expanded_images_from_archive", archive_path=archive_path, image_count=len(files)))
-        return files
+        return finish(files)
 
     def _open_current_file(self) -> bool:
         """現在のファイルを開く（画像の読み込みはget_current_image()で行う）。
@@ -1246,7 +1315,10 @@ class FileHandler:
         try:
             decision = self._resolve_handler(file)
             if decision.plugin and decision.is_archive:
-                archive_files = self._expand_archive(file)
+                archive_files = self._filter_opened_list(
+                    self._expand_archive(file, apply_filter=False),
+                    file,
+                )
                 self.current_archive_path = file
                 self.current_files = archive_files
                 self.current_index = 0
@@ -1316,17 +1388,18 @@ class FileHandler:
                     else:
                         archive_files = []
                 elif archive_type == ArchiveType.PDF:
-                    archive_files = self._expand_archive(file)
+                    archive_files = self._expand_archive(file, apply_filter=False)
                     logger.info(get_log_text("file_handler_opened_pdf_archive", file=file, count=len(archive_files)))
                 else:
                     # 7zやRARは都度開閉のため、ここでは処理しない
-                    archive_files = self._expand_archive(file)
+                    archive_files = self._expand_archive(file, apply_filter=False)
             else:
                 # 新しい方式：ファイルハンドルを保持せず、必要時に開く
                 logger.info(get_log_text("debug_archive_no_handle_mode", archive_path=file))
                 # current_archiveは使用せず、expand_archiveでリストのみ取得
-                archive_files = self._expand_archive(file)
+                archive_files = self._expand_archive(file, apply_filter=False)
 
+            archive_files = self._filter_opened_list(archive_files, file)
             self.current_archive_path = file
             self.current_files = archive_files
             self.current_index = 0

@@ -59,11 +59,14 @@
                                 <li><a href="#open-tabs" class="toc-link">open_tabs</a></li>
                                 <li><a href="#register-action" class="toc-link">register_action</a></li>
                                 <li><a href="#register-config" class="toc-link">register_config</a></li>
+                                <li><a href="#register-config-dialog" class="toc-link">register_config_dialog</a></li>
                                 <li><a href="#register-config-json" class="toc-link">register_config_json</a></li>
                                 <li><a href="#register-config-sidebar" class="toc-link">register_config_sidebar</a></li>
+                                <li><a href="#register-file-filter" class="toc-link">register_file_filter</a></li>
                                 <li><a href="#register-filter" class="toc-link">register_filter</a></li>
                                 <li><a href="#register-sidebar" class="toc-link">register_sidebar</a></li>
                                 <li><a href="#reload-current" class="toc-link">reload_current</a></li>
+                                <li><a href="#reload-open-tabs" class="toc-link">reload_open_tabs</a></li>
                                 <li><a href="#required-setting-sidebar" class="toc-link">required_setting_sidebar</a></li>
                                 <li><a href="#run-action" class="toc-link">run_action</a></li>
                                 <li><a href="#set-config" class="toc-link">set_config</a></li>
@@ -142,6 +145,16 @@
                                     <td><code>setup()</code> で <a href="#register-filter"><code>register_filter</code></a>。有効化はフィルターメニュー（プラグイン ON とは別）</td>
                                 </tr>
                                 <tr>
+                                    <td>設定ダイアログ</td>
+                                    <td><code>config_dialog: true</code>（権限ではない）</td>
+                                    <td><code>setup()</code> で <a href="#register-config-dialog"><code>register_config_dialog</code></a>。設定ボタンがその画面を開く</td>
+                                </tr>
+                                <tr>
+                                    <td>一覧フィルタ</td>
+                                    <td><a href="#permissions"><code>permissions.file_list: true</code></a></td>
+                                    <td><code>setup()</code> で <a href="#register-file-filter"><code>register_file_filter</code></a>。一覧につき1回</td>
+                                </tr>
+                                <tr>
                                     <td>設定項目</td>
                                     <td>なし（スキーマはコードまたは JSON）</td>
                                     <td><code>load()</code> で <a href="#register-config"><code>register_config</code></a> / <a href="#register-config-json"><code>register_config_json</code></a></td>
@@ -190,10 +203,10 @@
                         <div class="api-field">
                             <div class="api-field-head">
                                 <span class="api-field-name">name</span>
-                                <span class="api-field-meta">string</span>
+                                <span class="api-field-meta">string または object</span>
                                 <span class="api-field-meta">必須</span>
                             </div>
-                            <p>一覧に出す表示名です。</p>
+                            <p>一覧に出す表示名です。文字列か、言語コードから文字列への object です。読むたびに、今の言語コード、無いか空白なら言語ファイルのフォールバックのコードを使います。どちらも無ければ読み込み失敗です。無い言語を英語にはしません。</p>
                         </div>
                         <div class="api-field">
                             <div class="api-field-head">
@@ -222,10 +235,10 @@
                         <div class="api-field">
                             <div class="api-field-head">
                                 <span class="api-field-name">description</span>
-                                <span class="api-field-meta">string</span>
+                                <span class="api-field-meta">string または object</span>
                                 <span class="api-field-meta">任意</span>
                             </div>
-                            <p>プラグイン設定に出す短い説明です。</p>
+                            <p>プラグイン設定の一覧に出す短い説明です。object は <code>name</code> と同じ言語コードです。どちらも無ければ空です。</p>
                         </div>
                         <div class="api-field">
                             <div class="api-field-head">
@@ -339,6 +352,11 @@
                                     <td>表示画像を加工するフィルターを台帳へ載せられる。登録しただけでは動かない。ユーザーがフィルターメニューで有効化した ID だけが pipe に入る</td>
                                 </tr>
                                 <tr>
+                                    <td><code>file_list</code></td>
+                                    <td><a href="#register-file-filter"><code>register_file_filter</code></a> は読み込み失敗。プラグイン設定の状態は「失敗: 権限がない登録がありました」</td>
+                                    <td>フォルダ走査、書庫展開、単一ファイルの一覧を1回で削れる。登録が無いときは呼ばない</td>
+                                </tr>
+                                <tr>
                                     <td><code>inactive_callback</code></td>
                                     <td>サイドバーを登録したプラグインは、ドックが全部非表示のとき <code>current_changed</code> を受け取らない</td>
                                     <td>非表示でも <code>current_changed</code> が届く。拡張子だけのプラグインは書かない（もともと届く）</td>
@@ -437,7 +455,7 @@ class _Entry:
                         <article id="loader-load" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>load(root, get_text, host)</code></div>
                             <div class="api-body">
-                                <p>必須。生成直後に1回、OFF でも呼びます。引数を <code>self</code> に保持します。<code>register_config</code> はここでよい。UI 系（<code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code> / <code>register_action</code> / <code>register_filter</code> / <code>on</code> / <code>off</code>）は例外になり読み込み失敗です。途中で例外なら本体がそのプラグインの台帳と設定スキーマを捨てます。</p>
+                                <p>必須。生成直後に1回、OFF でも呼びます。引数を <code>self</code> に保持します。<code>register_config</code> はここでよい。UI 系（<code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code> / <code>register_action</code> / <code>register_filter</code> / <code>register_config_dialog</code> / <code>register_file_filter</code> / <code>on</code> / <code>off</code>）は例外になり読み込み失敗です。途中で例外なら本体がそのプラグインの台帳と設定スキーマを捨てます。</p>
                                 <table>
                                     <thead><tr><th>引数</th><th>説明</th></tr></thead>
                                     <tbody>
@@ -457,7 +475,7 @@ class _Entry:
                         <article id="setup-teardown" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>setup() / teardown()</code></div>
                             <div class="api-body">
-                                <p>任意。有効化で <code>setup</code>、無効化で <code>teardown</code> のあと本体の <code>clear_plugin</code> がサイドバー・アクション・listener・そのプラグインのフィルター台帳を外します。pipe の ID は残します。設定スキーマは残ります。<code>setup</code> が例外なら <code>teardown</code> を試してから <code>clear_plugin</code> します。失敗理由は <code>teardown</code> に渡しません。<code>off</code> / <code>unregister_*</code> は無効化用に書かないでください。teardown は QThread や timer など所有物だけです。サイドバーなら先に <code>manifest.sidebar: true</code>。フィルターなら先に <code>permissions.filter: true</code>。<code>setup</code> は有効化のとき1回です。アプリ言語の変更では呼びません。</p>
+                                <p>任意。有効化で <code>setup</code>、無効化で <code>teardown</code> のあと本体の <code>clear_plugin</code> がサイドバー・アクション・listener・そのプラグインのフィルター台帳・設定ダイアログ・一覧フィルタを外します。pipe の ID は残します。設定スキーマは残ります。<code>setup</code> が例外なら <code>teardown</code> を試してから <code>clear_plugin</code> します。失敗理由は <code>teardown</code> に渡しません。<code>off</code> / <code>unregister_*</code> は無効化用に書かないでください。teardown は QThread や timer など所有物だけです。サイドバーなら先に <code>manifest.sidebar: true</code>。フィルターなら先に <code>permissions.filter: true</code>。設定ダイアログの差し替えなら先に <code>config_dialog: true</code>。一覧フィルタなら先に <code>permissions.file_list: true</code>。<code>setup</code> は有効化のとき1回です。アプリ言語の変更では呼びません。</p>
 <pre class="api-example">def setup(self):
     widget = self.host.load_ui(self.root.read_ui("sidebar.ui"))
     self.host.register_sidebar("info", "{title}", widget)
@@ -487,6 +505,8 @@ def teardown(self):
                                 <tr><td>ファイル読み込みのメソッド</td><td><code>formats</code></td></tr>
                                 <tr><td><code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code></td><td><code>sidebar: true</code></td></tr>
                                 <tr><td><code>register_filter</code></td><td><code>permissions.filter: true</code></td></tr>
+                                <tr><td><code>register_config_dialog</code></td><td><code>config_dialog: true</code></td></tr>
+                                <tr><td><code>register_file_filter</code></td><td><code>permissions.file_list: true</code></td></tr>
                             </tbody>
                         </table>
 
@@ -598,9 +618,9 @@ host.off("current_changed")</pre>
                             </div>
                         </article>
                         <article id="register-action" class="api-member">
-                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_action(action_id, label, callback, aliases=None) -&gt; None</code></div>
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_action(action_id, label, callback, aliases=None, add_menu=False) -&gt; None</code></div>
                             <div class="api-body">
-                                <p>独自アクション。公開 ID は <code>plugin:{plugin_id}:{action_id}</code>。<code>action_id</code> に <code>sidebar</code> と <code>:</code> は使えません。ショートカット／ジェスチャーの候補に出ます。既定キーは付きません。</p>
+                                <p>独自アクション。公開 ID は <code>plugin:{plugin_id}:{action_id}</code>。<code>action_id</code> に <code>sidebar</code> と <code>:</code> は使えません。ショートカット／ジェスチャーの候補に出ます。既定キーは付きません。<code>add_menu</code> は既定 <code>False</code> です。<code>True</code> のときだけ機能／拡張のプラグインメニューへ出します。<code>False</code> でもショートカットとジェスチャーの候補には出ます。bool 以外は <code>ValueError</code> です。</p>
 <pre class="api-example">def _reload():
     self._refresh(host.get_current("folder"))
 
@@ -648,6 +668,14 @@ host.register_config(
                                 <p class="api-see">関連: <a href="#register-config-json"><code>register_config_json</code></a> / <a href="#get-config"><code>get_config</code></a> / <a href="#set-config"><code>set_config</code></a> / <a href="#delete-config"><code>delete_config</code></a></p>
                             </div>
                         </article>
+                        <article id="register-config-dialog" class="api-member">
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_dialog(callback) -&gt; None</code></div>
+                            <div class="api-body">
+                                <p>設定ダイアログを差し替えます。先に <code>manifest.config_dialog: true</code> が必要です。権限ではありません。<code>setup()</code> のみ。未宣言、または <code>callback</code> が呼べなければ読み込み失敗です。<code>callback(parent)</code> は設定ボタンか行クリックの GUI スレッドで呼ばれます。プラグインが <code>QDialog</code> を作って開きます。適用、キャンセル、初期化はプラグイン側です。保存は <a href="#set-config"><code>set_config</code></a> / <a href="#reset-config"><code>reset_config</code></a> です。登録があると、見えている項目の有無に関係なく設定ボタンと行クリックはこの callback を開きます。汎用ダイアログと「非表示データを削除」にはしません。callback が失敗しても汎用ダイアログには戻しません。無効化は <code>clear_plugin</code> です。teardown では外しません。</p>
+<pre class="api-example">def setup(self):
+    self.host.register_config_dialog(self._open_dialog)</pre>
+                            </div>
+                        </article>
                         <article id="register-config-json" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_json(name) -&gt; None</code></div>
                             <div class="api-body">
@@ -666,6 +694,16 @@ host.register_config(
 <pre class="api-example">def setup(self):
     self.host.register_config_sidebar("text_image", "{title}")</pre>
                                 <p class="api-see">関連: <a href="#required-setting-sidebar"><code>required_setting_sidebar</code></a> / <a href="#register-sidebar"><code>register_sidebar</code></a></p>
+                            </div>
+                        </article>
+                        <article id="register-file-filter" class="api-member">
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_file_filter(callback) -&gt; None</code></div>
+                            <div class="api-body">
+                                <p>読み込み一覧を削ります。先に <a href="#permissions"><code>permissions.file_list: true</code></a> が必要です。<code>setup()</code> のみ。無ければ読み込み失敗です。<code>callback(entries) -&gt; list</code> は、フォルダ走査、書庫展開、単一ファイルの一覧につき1回です。1ファイルごとには呼びません。各要素は渡したオブジェクトそのものです。<code>kind</code> は <code>file</code> か <code>archive</code>、<code>path</code> はファイルまたは書庫のパス、<code>name</code> は末尾の名前、<code>entry</code> は書庫内パス（通常ファイルは空）、<code>root</code> は EzCo が開いたフォルダまたはファイルだけです。中の書庫は <code>root</code> にしません。ウィジェットは触らないでください。走査スレッドから呼ぶことがあります。一覧1回分の設定は、呼び出しの前に取ってください。</p>
+                                <p>複数のフィルタは登録順に、直前の結果を次へ渡します。後のフィルタは、すでに落ちた要素を戻せません。戻した要素は入力と同じオブジェクトだけを認め、入力順を保ちます。知らない要素、重複、並び替えはログして無視します。list でないときと例外のときは、そのフィルタを飛ばして直前の一覧を保ち、プラグイン名をログします。入力一覧は書き換えさせません。0件は正常で、元の一覧には戻しません。書庫のエントリキャッシュはフィルタ前の名前のままです。登録済みフィルタが無いときは、パス情報を作らずプラグインも呼びません。無効化は <code>clear_plugin</code> です。teardown では外しません。正規表現の実行時間制限はありません。危険なパターンで止まることがあります。</p>
+                                <p>サンプルの除外リストは、ファイルマッチを開いたルートだけに掛けます。フォルダを開いた中の書庫はファイルマッチに掛けず、中の画像はフォルダ直下の画像と同じく画像側で判定します。書庫そのものを開いたときだけ、その書庫がファイルマッチのルートになり、画像のフルパスは書庫内パスと同じです。比較対象と照合方法は独立で、区切りは <code>/</code> です。<code>archive://</code> は比較対象にしません。完全一致、一部一致、ワイルドカードは大文字小文字を区別しません。ワイルドカードは文字列全体で、<code>*</code> は <code>/</code> をまたぎます。正規表現は書いたままです。複数行は、ファイルマッチが当たった行だけを使います。除外のどれかに当たれば落とします。読み込みの行が1つでも対象なら、そのどれにも当たらない画像は落とします。除外が優先で、順番を変えても結果は変わりません。どの行の対象でもない画像は残します。壊れた保存行は飛ばします。読み込み行が壊れても、不一致として全画像は落としません。</p>
+<pre class="api-example">def setup(self):
+    self.host.register_file_filter(self._filter)</pre>
                             </div>
                         </article>
                         <article id="register-filter" class="api-member">
@@ -702,6 +740,13 @@ host.register_sidebar(
                             <div class="api-body">
                                 <p>現在のファイルを開き直します。画像キャッシュも消えます。<code>page</code> は 1 始まり。省略時は今のページです。範囲外は先頭または末尾に丸めます。</p>
 <pre class="api-example">host.reload_current(3)</pre>
+                            </div>
+                        </article>
+                        <article id="reload-open-tabs" class="api-member">
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.reload_open_tabs() -&gt; bool</code></div>
+                            <div class="api-body">
+                                <p>開いているタブを、今のタブから順に開き直します。GUI スレッドで動きます。</p>
+<pre class="api-example">host.reload_open_tabs()</pre>
                             </div>
                         </article>
                         <article id="required-setting-sidebar" class="api-member">
@@ -790,6 +835,7 @@ host.set_config("bookmarks", bookmarks)</pre>
                             <li><code>multiple=True</code> は JSON 配列です。<code>[]</code> は補完しません（0件を保存できます）。<code>required=True</code>（既定 False）は empty を保存しません。空 default は登録できます。空を表現できない型では <code>required</code> は実質追加制約になりません。</li>
                             <li><code>suffix</code> は数値入力の右に出す表示だけで、保存値には付きません。<code>description</code> があるときだけホバーします（ラベルへのフォールバックはありません）。</li>
                             <li><code>label</code> / <code>description</code> / <code>suffix</code> / choice の label は、文字列全体が <code>{key}</code> のときだけ表示時に訳します。<code>"A{title}B"</code> はそのままです。</li>
+                            <li><code>config_dialog: true</code> で <a href="#register-config-dialog"><code>register_config_dialog</code></a> したプラグインは、見えている項目の有無に関係なく、設定列と行クリックでプラグインの画面を開きます。汎用ダイアログと「非表示データを削除」にはしません。</li>
                             <li>見えている項目が1つでもあると、設定列から、またはライセンスと有効以外の行クリックでダイアログが開きます。削除対象（<code>hidden</code> または <code>map</code>）がスキーマにあれば、初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻します。キャンセルすると、その非表示データは開いたときの値へ戻ります。見えている項目が無く削除対象だけなら、設定ボタンがその削除になり、ダイアログも行クリックも開きません。項目が無ければ <code>-</code> です。ボタンは保存行ではなくスキーマで決まります。確認のあと、今のプロファイルの削除対象だけを既定へ戻します。この削除ボタンは見えている値を変えません。</li>
                         </ul>
 
@@ -815,7 +861,7 @@ host.set_config("bookmarks", bookmarks)</pre>
 
                         <h4>設定ダイアログ</h4>
                         <ul>
-                            <li>一覧の「設定」を開くと、見えている項目だけの小さなダイアログが出ます。<code>hidden</code> と <code>map</code> は並びません。削除対象があれば初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻し、キャンセルすると開いたときの値へ戻します。</li>
+                            <li><code>config_dialog</code> を登録したプラグインは、一覧の「設定」でプラグインの画面を開きます。それ以外で一覧の「設定」を開くと、見えている項目だけの小さなダイアログが出ます。<code>hidden</code> と <code>map</code> は並びません。削除対象があれば初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻し、キャンセルすると開いたときの値へ戻します。</li>
                             <li>そのダイアログの OK / 適用は、すぐ DB へ書きます。本体のプラグイン設定ダイアログの OK を待ちません。</li>
                             <li>初期化は見えている項目の保存済みoverrideを削除してスキーマの <code>default</code> に戻し、hidden と map も既定へ戻します。キャンセルすると非表示データは開いたときの値へ戻ります。非 sync は適用時、<code>sync</code> の数値はすぐresetします。required の空defaultも未設定状態として有効です。<code>reload=True</code> なら画像を開き直します。</li>
                             <li>キャンセルは、そのダイアログでまだ保存していない変更を捨てます。<code>sync</code> で先に書いたプレビューも、開いた時点（最後の適用）へ戻します。<code>reload</code> 項目なら画像も開き直します。Esc / × も同じです。</li>

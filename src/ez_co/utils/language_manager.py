@@ -123,33 +123,11 @@ class LanguageManager:
         """
         if language_code is None:
             language_code = self.current_language
-        if language_code == "system":
-            # システムのデフォルト言語を使用
-            try:
-                system_lang = locale.getdefaultlocale()[0]
-                if system_lang:
-                    lang_code = system_lang.split('_')[0]
-                else:
-                    lang_code = "ja"  # デフォルトは日本語
-            except Exception:
-                # システム言語を取れなければ日本語にする
-                lang_code = "ja"
-        else:
-            lang_code = language_code
-        # 指定された言語が利用可能かチェック
-        if lang_code not in self.available_languages:
-            # 利用できない場合は日本語をフォールバック
-            if "ja" in self.available_languages:
-                lang_code = "ja"
-            else:
-                # 日本語もない場合は最初に見つかった言語を使用
-                available_codes = [k for k in self.available_languages.keys() if k != "system"]
-                if available_codes:
-                    lang_code = available_codes[0]
-                else:
-                    # 何もない場合は空のデータを使用
-                    self.language_data = {}
-                    return
+        lang_code = self.resolved_language_code(language_code)
+        if not lang_code:
+            # 何もない場合は空のデータを使用
+            self.language_data = {}
+            return
         lang_info = self.available_languages[lang_code]
         file_path = lang_info["file"]
         if file_path and file_path.is_file():
@@ -244,6 +222,39 @@ class LanguageManager:
             現在の言語コード
         """
         return self.current_language
+
+    def resolved_language_code(self, language_code: Optional[str] = None) -> str:
+        """言語ファイルを選ぶ短いコードを返す。system 自体は返さない。
+
+        Args:
+            language_code: 解決するコード。無いときは現在の設定。
+
+        Returns:
+            system ならロケールを _ の前で切ったコード、それ以外は設定のコード。
+            その言語ファイルが無ければ fallback_language_code。どれも無ければ空。
+        """
+        selected = self.current_language if language_code is None else language_code
+        if selected == "system":
+            try:
+                system_lang = locale.getdefaultlocale()[0]
+                selected = system_lang.split("_")[0] if system_lang else "ja"
+            except Exception:
+                # システム言語を取れなければ、言語ファイルと同じフォールバックへ進む。
+                selected = ""
+        if selected and selected in self.available_languages and selected != "system":
+            return selected
+        return self.fallback_language_code()
+
+    def fallback_language_code(self) -> str:
+        """言語ファイルを読めないときに使うコードを返す。
+
+        Returns:
+            ja があれば ja。無ければ system 以外の最初のコード。どれも無ければ空。
+        """
+        if "ja" in self.available_languages:
+            return "ja"
+        codes = [key for key in self.available_languages if key != "system"]
+        return codes[0] if codes else ""
 
 
 # グローバルインスタンス

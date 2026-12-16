@@ -25,6 +25,7 @@ class PluginSession:
         self._window = None
         self._config = None
         self._sidebars = {}
+        self._plugin_actions = {}
         self._current = None
         self._reload_current = None
         self._run_action = None
@@ -34,6 +35,8 @@ class PluginSession:
         self._restore_docks = None
         self._first_shortcut = None
         self._sidebar_menu = None
+        self._plugin_menu = None
+        self._extensions_menu = None
         self._setup_shortcuts = None
         self._reload_open_files = None
         self._refresh_display = None
@@ -91,11 +94,14 @@ class PluginSession:
         current=None,
         open_tabs=None,
         reload_current=None,
+        reload_open_tabs=None,
         run_action=None,
         app_config=None,
         restore_docks=None,
         first_shortcut=None,
         sidebar_menu=None,
+        plugin_menu=None,
+        extensions_menu=None,
         setup_shortcuts=None,
         reload_open_files=None,
         rebuild_menu=None,
@@ -112,11 +118,14 @@ class PluginSession:
             current: path、folder、page を取る処理。
             open_tabs: 開いているタブの一覧を返す処理。
             reload_current: 現在の表示を読み直す処理。
+            reload_open_tabs: 開いているタブを今のタブから読み直す処理。
             run_action: アクションを実行する処理。
             app_config: アプリ設定を読む処理。
             restore_docks: ドック配置を戻す処理。
             first_shortcut: アクション名から最初のショートカットを取る処理。
             sidebar_menu: サイドバー用メニューを返す処理。
+            plugin_menu: プラグイン用メニューを返す処理。
+            extensions_menu: 機能／拡張メニューを返す処理。
             setup_shortcuts: ショートカットを組み直す処理。
             reload_open_files: 開いているファイルを載せ替える処理。
             rebuild_menu: メニューを組み直す処理。
@@ -129,11 +138,14 @@ class PluginSession:
         self._current = current
         self._open_tabs = open_tabs
         self._reload_current = reload_current
+        self._reload_open_tabs = reload_open_tabs
         self._run_action = run_action
         self._app_config = app_config
         self._restore_docks = restore_docks
         self._first_shortcut = first_shortcut
         self._sidebar_menu = sidebar_menu
+        self._plugin_menu = plugin_menu
+        self._extensions_menu = extensions_menu
         self._setup_shortcuts = setup_shortcuts
         self._reload_open_files = reload_open_files
         self._refresh_display = refresh_display
@@ -150,12 +162,15 @@ class PluginSession:
             get_current=current,
             open_tabs=open_tabs,
             reload_current=reload_current,
+            reload_open_tabs=reload_open_tabs,
             get_app_config=app_config,
             mount_sidebar=self.mount_sidebar,
             unmount_sidebar=self.unmount_sidebar,
             toggle_sidebar=self.toggle_sidebar,
             sidebar_visible=self.sidebar_visible,
             after_plugin_config=after_plugin_config,
+            mount_menu_action=self.mount_plugin_action,
+            unmount_menu_action=self.unmount_plugin_action,
         )
         manager.activate_ui(config)
         if self._rebuild_menu is not None:
@@ -351,6 +366,77 @@ class PluginSession:
             action_id = record.get("action_id")
             if action_id:
                 self._apply_sidebar_shortcut(action, action_id)
+
+    def mount_plugin_action(self, public_id: str) -> None:
+        """プラグインアクションを機能／拡張のメニューへ出す。
+
+        Args:
+            public_id: 公開 ID。
+        """
+        window = self._window
+        menu = self._plugin_menu() if self._plugin_menu is not None else None
+        host = self._host
+        label = host.action_label(public_id) if host is not None else None
+        text = label or public_id
+        action = self._plugin_actions.get(public_id)
+        if action is None:
+            action = QAction(text, window)
+            action.triggered.connect(lambda _checked=False, action_id=public_id: self.invoke_registered(action_id))
+            self._plugin_actions[public_id] = action
+        else:
+            action.setText(text)
+        self._apply_sidebar_shortcut(action, public_id)
+        if menu is not None and action not in menu.actions():
+            menu.addAction(action)
+        self._sync_plugin_menu()
+
+    def unmount_plugin_action(self, public_id: str) -> None:
+        """プラグインアクションをメニューから外す。
+
+        Args:
+            public_id: 公開 ID。
+        """
+        action = self._plugin_actions.pop(public_id, None)
+        menu = self._plugin_menu() if self._plugin_menu is not None else None
+        if action is not None and menu is not None:
+            menu.removeAction(action)
+        self._sync_plugin_menu()
+
+    def readd_plugin_actions(self) -> None:
+        """メニュー再構築のあと、プラグインアクションを載せ直す。"""
+        menu = self._plugin_menu() if self._plugin_menu is not None else None
+        host = self._host
+        for public_id, action in self._plugin_actions.items():
+            if host is not None:
+                action.setText(host.action_label(public_id) or public_id)
+            self._apply_sidebar_shortcut(action, public_id)
+            if menu is not None and action not in menu.actions():
+                menu.addAction(action)
+        self._sync_plugin_menu()
+
+    def _sync_plugin_menu(self) -> None:
+        """項目があるときだけ、機能／拡張へプラグインメニューを出す。"""
+        menu = self._plugin_menu() if self._plugin_menu is not None else None
+        extensions = self._extensions_menu() if self._extensions_menu is not None else None
+        if menu is None or extensions is None:
+            return
+        listed = menu.menuAction() in extensions.actions()
+        if menu.actions() and not listed:
+            sidebar = self._sidebar_menu() if self._sidebar_menu is not None else None
+            sidebar_action = sidebar.menuAction() if sidebar is not None else None
+            actions = extensions.actions()
+            if sidebar_action in actions:
+                index = actions.index(sidebar_action)
+                following = actions[index + 1] if index + 1 < len(actions) else None
+                if following is not None:
+                    extensions.insertMenu(following, menu)
+                else:
+                    extensions.addMenu(menu)
+            else:
+                extensions.addMenu(menu)
+            return
+        if not menu.actions() and listed:
+            extensions.removeAction(menu.menuAction())
 
     def hide_visible_sidebars(self) -> list:
         """表示中のプラグインサイドバーを閉じ、隠したレコードを返す。

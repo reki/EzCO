@@ -1,0 +1,20 @@
+{
+  "id": "com.ezco.exclude_list",
+  "name": {
+    "ja": "除外リスト",
+    "en": "Exclude List"
+  },
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin:ExcludeListPlugin",
+  "description": {
+    "ja": "開いたフォルダや書庫の中の画像を、除外ルールに合うものは省き、読み込みルールに合うものだけ残します。",
+    "en": "Skips images that match exclude rules, or keeps only images that match include rules, for the folder or archive EzCo opened."
+  },
+  "author": "EzCo",
+  "sidebar": true,
+  "config_dialog": true,
+  "permissions": {
+    "file_list": true
+  }
+}

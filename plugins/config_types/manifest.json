@@ -1,10 +1,16 @@
 {
   "id": "com.ezco.config_types",
-  "name": "Config Types Probe",
+  "name": {
+    "ja": "設定種別のサンプル",
+    "en": "Config Types Probe"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:ConfigTypesPlugin",
-  "description": "Test plugin that registers every host config type. Not for production.",
+  "description": {
+    "ja": "ホストの設定種別をすべて登録する確認用。本番では使いません。",
+    "en": "Test plugin that registers every host config type. Not for production."
+  },
   "author": "EzCo",
   "sidebar": true
 }

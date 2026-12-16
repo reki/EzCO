@@ -15,7 +15,13 @@ from types import ModuleType
 from typing import Any
 
 from ez_co.plugins.api import HOST_API_VERSION
-from ez_co.plugins.manifest import PluginManifest, parse_formats, parse_manifest, parse_sidebar
+from ez_co.plugins.manifest import (
+    PluginManifest,
+    manifest_display_text,
+    parse_formats,
+    parse_manifest,
+    parse_sidebar,
+)
 from ez_co.plugins.root import PluginRoot, open_plugin_source
 from ez_co.utils.language_manager import get_log_text
 
@@ -340,14 +346,23 @@ def peek_manifest(path: Path) -> dict:
     plugin_id = str(raw.get("id") or "").strip()
     if not plugin_id:
         raise ValueError("manifest.id is required")
-    name = str(raw.get("name") or "").strip() or path.name
-    version = str(raw.get("version") or "").strip()
     formats = parse_formats(raw.get("formats"))
+    raw_name = raw.get("name")
+    if raw_name is None:
+        name = path.name
+    else:
+        name = manifest_display_text(raw_name, "name", required=False).strip() or path.name
+    raw_description = raw.get("description")
+    if raw_description is None:
+        description = ""
+    else:
+        description = manifest_display_text(raw_description, "description", required=False)
+    version = str(raw.get("version") or "").strip()
     return {
         "id": plugin_id,
         "name": name,
         "version": version,
-        "description": str(raw.get("description") or ""),
+        "description": description,
         "formats": [[spec.extension, spec.kind.value] for spec in formats],
         "sidebar": parse_sidebar(raw.get("sidebar")),
     }
@@ -436,7 +451,12 @@ def load_plugin(path: Path, host=None) -> tuple[PluginManifest, Any, PluginRoot,
         owner = shared._host if isinstance(shared, ScopedPluginHost) else shared
         if isinstance(shared, PluginHost):
             shared.set_manifest_permissions(manifest.plugin_id, manifest.permissions)
-            shared.set_manifest_provides(manifest.plugin_id, manifest.formats, manifest.sidebar)
+            shared.set_manifest_provides(
+                manifest.plugin_id,
+                manifest.formats,
+                manifest.sidebar,
+                manifest.config_dialog,
+            )
         if isinstance(shared, ScopedPluginHost):
             scoped = shared
         elif hasattr(shared, "scoped"):

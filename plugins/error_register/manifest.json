@@ -1,9 +1,15 @@
 {
   "id": "com.ezco.error_register",
-  "name": "Error Register Probe",
+  "name": {
+    "ja": "登録エラーのサンプル",
+    "en": "Error Register Probe"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:ErrorRegisterPlugin",
-  "description": "Test plugin that calls register_sidebar without manifest.sidebar. Not for production.",
+  "description": {
+    "ja": "manifest に sidebar が無いのに register_sidebar を呼ぶ確認用。本番では使いません。",
+    "en": "Test plugin that calls register_sidebar without manifest.sidebar. Not for production."
+  },
   "author": "EzCo"
 }

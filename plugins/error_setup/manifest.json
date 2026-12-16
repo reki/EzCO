@@ -1,9 +1,15 @@
 {
   "id": "com.ezco.error_setup",
-  "name": "Error Setup Probe",
+  "name": {
+    "ja": "セットアップエラーのサンプル",
+    "en": "Error Setup Probe"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:ErrorSetupPlugin",
-  "description": "Test plugin that raises in setup(). Not for production.",
+  "description": {
+    "ja": "setup() で例外を出す確認用。本番では使いません。",
+    "en": "Test plugin that raises in setup(). Not for production."
+  },
   "author": "EzCo"
 }

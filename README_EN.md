@@ -37,6 +37,7 @@ Most of the code in this program was implemented with the assistance of AI (Clau
 - **Multiple files at once**: The tab bar appears only when there are two or more tabs
 - **Tab menu**: New, close, reopen tab, and move left / right / first / last. Reopen is disabled when there is nothing to restore
 - **Tab list**: Open the sidebar from Extensions → Sidebar to jump between open tabs
+- **Plugins**: Next to Sidebar under Extensions. The items are whatever plugins registered
 - **Tabs in fullscreen**: A View menu checkbox chooses whether the tab bar stays visible in fullscreen
 - **Tab switching**: Default shortcuts are Ctrl+1–9 for the 1st–9th tabs, and Ctrl+0 / Ctrl+End for the last tab
 - **Tab bar**: Fixed width. Long names are elided; hover shows the full name. Middle-click closes that tab

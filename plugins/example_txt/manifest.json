@@ -1,10 +1,16 @@
 {
   "id": "com.ezco.example_txt",
-  "name": "Example Text Pages",
+  "name": {
+    "ja": "テキストページのサンプル",
+    "en": "Example Text Pages"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:TextImagePlugin",
-  "description": "Sample .txt / .log loader. Renders the text as image pages. Sidebar controls font, colors, and horizontal / vertical reading.",
+  "description": {
+    "ja": ".txt / .log をページ画像として開くサンプル。サイドバーで字体、色、縦読みと横読みを変えます。",
+    "en": "Sample .txt / .log loader. Renders the text as image pages. Sidebar controls font, colors, and horizontal / vertical reading."
+  },
   "author": "EzCo",
   "formats": [[[".txt", ".log"], "archive"]],
   "sidebar": true

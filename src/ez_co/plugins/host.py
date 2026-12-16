@@ -81,10 +81,35 @@ _UI_REGISTER = frozenset(
         "unregister_action",
         "register_filter",
         "unregister_filter",
+        "register_config_dialog",
+        "register_file_filter",
         "on",
         "off",
     }
 )
+
+
+class FileListEntry:
+    """読み込み一覧の1件。プラグインは kind / path / name / entry / root を読む。"""
+
+    def __init__(self, kind: str, path: str, name: str, entry: str, root: str, source):
+        """一覧の1件を保持する。
+
+        Args:
+            kind: file または archive。
+            path: ファイル、または書庫のパス。区切りは /。
+            name: 末尾の名前。
+            entry: 書庫内パス。通常ファイルは空。
+            root: EzCo が開いたフォルダまたはファイル。
+            source: 呼び出し元が戻す元のパス。
+        """
+        self.kind = kind
+        self.path = path
+        self.name = name
+        self.entry = entry
+        self.root = root
+        self.source = source
+
 
 
 class PluginRegistrationDenied(Exception):
@@ -316,6 +341,7 @@ class PluginAction:
     callback: Callable
     kind: str = "custom"
     aliases: tuple[str, ...] = ()
+    add_menu: bool = False
 
 
 @dataclass(frozen=True)
@@ -1381,6 +1407,9 @@ class PluginHost:
         self._get_current = None
         self._open_tabs = None
         self._reload_current = None
+        self._reload_open_tabs = None
+        self._mount_menu_action = None
+        self._unmount_menu_action = None
         self._get_app_config = None
         self._mount_sidebar = None
         self._unmount_sidebar = None
@@ -1395,6 +1424,9 @@ class PluginHost:
         self._config_fields: dict[str, list[ConfigField]] = {}
         self._permissions: dict[str, MappingProxyType] = {}
         self._declared_sidebar: dict[str, bool] = {}
+        self._declared_config_dialog: dict[str, bool] = {}
+        self._config_dialogs: dict[str, Callable] = {}
+        self._file_filters: list[tuple[str, Callable]] = []
         self._phases: dict[str, str] = {}
 
     def scoped(self, plugin_id: str) -> "ScopedPluginHost":
@@ -1421,12 +1453,15 @@ class PluginHost:
         get_current: Optional[Callable] = None,
         open_tabs: Optional[Callable] = None,
         reload_current: Optional[Callable] = None,
+        reload_open_tabs: Optional[Callable] = None,
         get_app_config: Optional[Callable] = None,
         mount_sidebar: Optional[Callable] = None,
         unmount_sidebar: Optional[Callable] = None,
         toggle_sidebar: Optional[Callable] = None,
         sidebar_visible: Optional[Callable] = None,
         after_plugin_config: Optional[Callable] = None,
+        mount_menu_action: Optional[Callable] = None,
+        unmount_menu_action: Optional[Callable] = None,
     ) -> None:
         """本体のウィンドウ、DB、アクション、サイドバー操作を束ねる。
 
@@ -1437,12 +1472,15 @@ class PluginHost:
             get_current: 現在のページやパスを返す関数。
             open_tabs: 開いているタブの一覧を返す関数。
             reload_current: 現在の表示を読み直す関数。
+            reload_open_tabs: 開いているタブを今のタブから読み直す関数。
             get_app_config: アプリ設定の読み取り関数。
             mount_sidebar: サイドバーを載せる関数。
             unmount_sidebar: サイドバーを外す関数。
             toggle_sidebar: サイドバーの表示を切り替える関数。
             sidebar_visible: サイドバーが見えているか返す関数。
             after_plugin_config: 設定保存後に呼ぶ関数。
+            mount_menu_action: メニュー項目を載せる関数。
+            unmount_menu_action: メニュー項目を外す関数。
         """
         self._parent = parent
         self._db = db_manager
@@ -1450,12 +1488,15 @@ class PluginHost:
         self._get_current = get_current
         self._open_tabs = open_tabs
         self._reload_current = reload_current
+        self._reload_open_tabs = reload_open_tabs
         self._get_app_config = get_app_config
         self._mount_sidebar = mount_sidebar
         self._unmount_sidebar = unmount_sidebar
         self._toggle_sidebar = toggle_sidebar
         self._sidebar_visible = sidebar_visible
         self._after_plugin_config = after_plugin_config
+        self._mount_menu_action = mount_menu_action
+        self._unmount_menu_action = unmount_menu_action
         self._ensure_bridge()
         if mount_sidebar:
             for record in list(self._sidebars.values()):
@@ -1581,13 +1622,14 @@ class PluginHost:
                 raw = {}
         self._permissions[key] = parse_permissions(raw)
 
-    def set_manifest_provides(self, plugin_id: str, formats=(), sidebar: bool = False) -> None:
+    def set_manifest_provides(self, plugin_id: str, formats=(), sidebar: bool = False, config_dialog: bool = False) -> None:
         """本体のロード経路だけが呼び、プラグイン API には出さない。
 
         Args:
             plugin_id: 対象のプラグイン ID。空なら何もしない。
             formats: FormatSpec の列、または正規化前の形式指定。
             sidebar: サイドバーを宣言しているか。
+            config_dialog: 設定ダイアログの差し替えを宣言しているか。
         """
         key = str(plugin_id or "")
         if not key:
@@ -1597,6 +1639,7 @@ class PluginHost:
         else:
             specs = tuple(normalize_formats(formats))
         self._declared_sidebar[key] = bool(sidebar)
+        self._declared_config_dialog[key] = bool(config_dialog)
         self._formats[key] = list(specs)
 
     def enter_phase(self, plugin_id: str, phase: str) -> None:
@@ -1747,22 +1790,24 @@ class PluginHost:
 
     def refresh_display_titles(self) -> None:
         """アプリ言語変更後、既存ドックのタイトルと設定フォームのラベルを差し替える。unmount しない。"""
-        if self._mount_sidebar is None:
-            return
-        for record in list(self._sidebars.values()):
-            refresh = getattr(record.widget, "refresh_labels", None)
-            if callable(refresh):
+        if self._mount_sidebar is not None:
+            for record in list(self._sidebars.values()):
+                refresh = getattr(record.widget, "refresh_labels", None)
+                if callable(refresh):
+                    try:
+                        refresh()
+                    except Exception as exc:
+                        # ラベル更新に失敗したら記録してタイトル差し替えへ進む。
+                        logger.debug(get_log_text("plugin_event_failed", event="refresh_labels", error=exc))
+                title = self.expand_text(record.plugin_id, record.title)
                 try:
-                    refresh()
+                    self._mount_sidebar(record.plugin_id, record.sidebar_id, title, record.widget)
                 except Exception as exc:
-                    # ラベル更新に失敗したら記録してタイトル差し替えへ進む。
-                    logger.debug(get_log_text("plugin_event_failed", event="refresh_labels", error=exc))
-            title = self.expand_text(record.plugin_id, record.title)
-            try:
-                self._mount_sidebar(record.plugin_id, record.sidebar_id, title, record.widget)
-            except Exception as exc:
-                # タイトル差し替えの取り付けに失敗したら警告を残して続ける。
-                logger.warning(get_log_text("plugin_sidebar_mount_failed", error=exc))
+                    # タイトル差し替えの取り付けに失敗したら警告を残して続ける。
+                    logger.warning(get_log_text("plugin_sidebar_mount_failed", error=exc))
+        for record in list(self._actions.values()):
+            if record.add_menu:
+                self._show_menu_action(record.public_id)
 
     def configs_for(self, plugin_id: str) -> list[ConfigField]:
         """プラグインが登録した設定項目を返す。
@@ -1864,7 +1909,7 @@ class PluginHost:
         return True if result is None else bool(result)
 
     def clear_plugin(self, plugin_id: str) -> None:
-        """sidebar / action / listener / filter 台帳を外し、teardown の off / unregister には頼らない。
+        """sidebar / action / listener / filter / 設定ダイアログ / 一覧フィルタを外し、teardown の off / unregister には頼らない。
 
         Args:
             plugin_id: 外すプラグイン ID。
@@ -1872,9 +1917,14 @@ class PluginHost:
         for key in [item for item in self._sidebars if item[0] == plugin_id]:
             self._unmount_sidebar_record(key)
         for public_id in [item for item, record in self._actions.items() if record.plugin_id == plugin_id]:
+            record = self._actions.get(public_id)
+            if record is not None and record.add_menu:
+                self._drop_menu_action(public_id)
             self._actions.pop(public_id, None)
         for event, rows in list(self._listeners.items()):
             self._listeners[event] = [item for item in rows if item[0] != plugin_id]
+        self._config_dialogs.pop(plugin_id, None)
+        self._file_filters = [item for item in self._file_filters if item[0] != plugin_id]
         get_filter_registry().unregister_plugin(plugin_id)
 
     def _register_sidebar(self, plugin_id: str, sidebar_id: str, title: str, widget_or_layout, aliases=None) -> None:
@@ -2056,7 +2106,127 @@ class PluginHost:
             return
         get_filter_registry().unregister(make_plugin_filter_id(plugin_id, local_id))
 
-    def _register_action(self, plugin_id: str, action_id, label, callback, aliases=None) -> None:
+    def has_config_dialog(self, plugin_id: str) -> bool:
+        """差し替え設定ダイアログが登録されていれば True。
+
+        Args:
+            plugin_id: プラグイン ID。
+
+        Returns:
+            登録があれば True。
+        """
+        return str(plugin_id or "") in self._config_dialogs
+
+    def has_file_filters(self) -> bool:
+        """読み込み一覧のフィルタが1件でもあれば True。
+
+        Returns:
+            登録があれば True。
+        """
+        return bool(self._file_filters)
+
+    def open_config_dialog(self, plugin_id: str, parent) -> bool:
+        """差し替え設定ダイアログを開く。失敗しても汎用ダイアログには戻さない。
+
+        Args:
+            plugin_id: プラグイン ID。
+            parent: 親ウィジェット。
+
+        Returns:
+            差し替えが登録されていれば True。
+        """
+        callback = self._config_dialogs.get(str(plugin_id or ""))
+        if callback is None:
+            return False
+        try:
+            callback(parent)
+        except Exception as exc:
+            # 差し替え画面の失敗はログだけ残し、汎用ダイアログは開かない。
+            logger.warning(get_log_text("plugin_config_dialog_failed", plugin_id=plugin_id, error=exc))
+        return True
+
+    def filter_file_list(self, entries: list) -> list:
+        """登録順に一覧フィルタを掛け、残す要素を入力順で返す。
+
+        Args:
+            entries: 渡す要素。フィルタが無ければそのまま返す。
+
+        Returns:
+            残す要素。0件もあり得る。
+        """
+        if not self._file_filters:
+            return list(entries)
+        current = list(entries)
+        for plugin_id, callback in list(self._file_filters):
+            snapshot = list(current)
+            try:
+                returned = callback(list(snapshot))
+            except Exception as exc:
+                # そのフィルタだけ飛ばし、直前の一覧を残す。
+                logger.warning(get_log_text("plugin_file_filter_failed", plugin_id=plugin_id, error=exc))
+                continue
+            if not isinstance(returned, list):
+                logger.warning(get_log_text("plugin_file_filter_invalid", plugin_id=plugin_id))
+                continue
+            known = {id(item) for item in snapshot}
+            kept = set()
+            unknown = 0
+            order = []
+            for item in returned:
+                key = id(item)
+                if key not in known:
+                    unknown += 1
+                    continue
+                if key in kept:
+                    continue
+                kept.add(key)
+                order.append(key)
+            if unknown:
+                logger.warning(get_log_text("plugin_file_filter_unknown", plugin_id=plugin_id, count=unknown))
+            input_order = [id(item) for item in snapshot if id(item) in kept]
+            if order != input_order:
+                logger.warning(get_log_text("plugin_file_filter_reordered", plugin_id=plugin_id))
+            current = [item for item in snapshot if id(item) in kept]
+        return current
+
+    def _register_config_dialog(self, plugin_id: str, callback) -> None:
+        """設定ダイアログの差し替えを登録する。
+
+        Args:
+            plugin_id: プラグイン ID。
+            callback: parent を受けてダイアログを開く関数。
+
+        Raises:
+            PluginRegistrationDenied: phase が違う、または宣言が無いとき。
+            ValueError: callback が呼べないとき。
+        """
+        self._deny_wrong_phase(plugin_id, "register_config_dialog")
+        if not self._declared_config_dialog.get(plugin_id):
+            raise PluginRegistrationDenied(plugin_id, "plugin_config_dialog_not_declared")
+        if not callable(callback):
+            raise ValueError(get_log_text("plugin_config_dialog_invalid", plugin_id=plugin_id))
+        self._config_dialogs[str(plugin_id)] = callback
+
+    def _register_file_filter(self, plugin_id: str, callback) -> None:
+        """読み込み一覧のフィルタを登録する。同じプラグインの再登録は置き換える。
+
+        Args:
+            plugin_id: プラグイン ID。
+            callback: 一覧を受けて残す一覧を返す関数。
+
+        Raises:
+            PluginRegistrationDenied: phase が違う、または file_list 権限が無いとき。
+            ValueError: callback が呼べないとき。
+        """
+        self._deny_wrong_phase(plugin_id, "register_file_filter")
+        if not self.has_manifest_permission(plugin_id, "file_list"):
+            raise PluginRegistrationDenied(plugin_id, "plugin_file_list_not_permitted")
+        if not callable(callback):
+            raise ValueError(get_log_text("plugin_file_filter_not_callable", plugin_id=plugin_id))
+        self._file_filters = [item for item in self._file_filters if item[0] != plugin_id]
+        self._file_filters.append((str(plugin_id), callback))
+
+    def _register_action(self, plugin_id: str, action_id, label, callback, aliases=None, add_menu=False) -> None:
         """カスタムアクションを台帳へ載せる。
 
         Args:
@@ -2065,12 +2235,21 @@ class PluginHost:
             label: 表示ラベル。空ならローカル ID。
             callback: 実行する関数。None なら登録しない。
             aliases: エイリアス。
+            add_menu: True のときだけメニューへ出す。
+
+        Raises:
+            ValueError: add_menu が bool でないとき。
         """
         self._deny_wrong_phase(plugin_id, "register_action")
+        if not isinstance(add_menu, bool):
+            raise ValueError(get_log_text("plugin_action_add_menu_invalid", plugin_id=plugin_id))
         local_id = normalize_local_action_id(action_id)
         if not local_id or callback is None:
             return
         public_id = make_plugin_action_id(plugin_id, local_id)
+        previous = self._actions.get(public_id)
+        if previous is not None and previous.add_menu and not add_menu:
+            self._drop_menu_action(public_id)
         self._actions[public_id] = PluginAction(
             plugin_id=plugin_id,
             local_id=local_id,
@@ -2079,7 +2258,38 @@ class PluginHost:
             callback=callback,
             kind="custom",
             aliases=normalize_action_aliases(aliases),
+            add_menu=add_menu,
         )
+        if add_menu:
+            self._show_menu_action(public_id)
+
+    def _show_menu_action(self, public_id: str) -> None:
+        """メニューへ出す登録を本体へ渡す。失敗しても台帳は残す。
+
+        Args:
+            public_id: 公開 ID。
+        """
+        if self._mount_menu_action is None:
+            return
+        try:
+            self._mount_menu_action(public_id)
+        except Exception as exc:
+            # メニューへの取り付けに失敗しても、ショートカット登録は残す。
+            logger.warning(get_log_text("plugin_event_failed", event="mount_menu_action", error=exc))
+
+    def _drop_menu_action(self, public_id: str) -> None:
+        """メニューから外す。失敗しても台帳の削除は続ける。
+
+        Args:
+            public_id: 公開 ID。
+        """
+        if self._unmount_menu_action is None:
+            return
+        try:
+            self._unmount_menu_action(public_id)
+        except Exception as exc:
+            # メニューからの取り外しに失敗しても、台帳からは外す。
+            logger.warning(get_log_text("plugin_event_failed", event="unmount_menu_action", error=exc))
 
     def _unregister_action(self, plugin_id: str, action_id) -> None:
         """カスタムアクションを台帳から外す。
@@ -2092,7 +2302,11 @@ class PluginHost:
         local_id = normalize_local_action_id(action_id)
         if not local_id:
             return
-        self._actions.pop(make_plugin_action_id(plugin_id, local_id), None)
+        public_id = make_plugin_action_id(plugin_id, local_id)
+        record = self._actions.get(public_id)
+        if record is not None and record.add_menu:
+            self._drop_menu_action(public_id)
+        self._actions.pop(public_id, None)
 
     def _as_widget(self, widget_or_layout):
         """レイアウトならウィジェットに載せて返す。
@@ -2557,6 +2771,29 @@ class PluginHost:
             logger.debug(get_log_text("plugin_event_failed", event="reload_current", error=exc))
             return False
 
+    def reload_open_tabs(self) -> bool:
+        """UI スレッドで、開いているタブを今のタブから読み直す。
+
+        Returns:
+            読み直せれば True。
+        """
+        return bool(self._call_on_ui(self._reload_open_tabs_ui))
+
+    def _reload_open_tabs_ui(self) -> bool:
+        """開いているタブを今のタブから読み直す。
+
+        Returns:
+            読み直せれば True。未接続や失敗は False。
+        """
+        if self._reload_open_tabs is None:
+            return False
+        try:
+            return bool(self._reload_open_tabs())
+        except Exception as exc:
+            # 再読み込みに失敗したら記録して False を返す。
+            logger.debug(get_log_text("plugin_event_failed", event="reload_open_tabs", error=exc))
+            return False
+
     def _run_action_ui(self, action_id: str, kwargs: dict) -> bool:
         """登録済みアクションを優先し、無ければ本体のアクションを実行する。
 
@@ -2769,7 +3006,7 @@ class ScopedPluginHost:
         """
         self._host._unregister_sidebar(self._plugin_id, sidebar_id)
 
-    def register_action(self, action_id, label, callback, aliases=None) -> None:
+    def register_action(self, action_id, label, callback, aliases=None, add_menu=False) -> None:
         """このプラグインのアクションを登録する。
 
         Args:
@@ -2777,8 +3014,12 @@ class ScopedPluginHost:
             label: 表示ラベル。
             callback: 実行する関数。
             aliases: エイリアス。
+            add_menu: True のときだけメニューへ出す。
+
+        Raises:
+            ValueError: add_menu が bool でないとき。
         """
-        self._host._register_action(self._plugin_id, action_id, label, callback, aliases)
+        self._host._register_action(self._plugin_id, action_id, label, callback, aliases, add_menu)
 
     def unregister_action(self, action_id) -> None:
         """このプラグインのアクションを外す。
@@ -2787,6 +3028,22 @@ class ScopedPluginHost:
             action_id: ローカル ID。
         """
         self._host._unregister_action(self._plugin_id, action_id)
+
+    def register_config_dialog(self, callback) -> None:
+        """設定一覧のボタンで開くダイアログを登録する。
+
+        Args:
+            callback: parent を受けてダイアログを開く関数。
+        """
+        self._host._register_config_dialog(self._plugin_id, callback)
+
+    def register_file_filter(self, callback) -> None:
+        """読み込み一覧をまとめて受け取るフィルタを登録する。
+
+        Args:
+            callback: 一覧を受けて残す一覧を返す関数。
+        """
+        self._host._register_file_filter(self._plugin_id, callback)
 
     def register_filter(self, filter_id: str, title: str, process) -> None:
         """このプラグインのフィルターを登録する。
@@ -2962,6 +3219,14 @@ class ScopedPluginHost:
             読み直せれば True。
         """
         return bool(self._host.reload_current(page))
+
+    def reload_open_tabs(self) -> bool:
+        """開いているタブを今のタブから読み直す。
+
+        Returns:
+            読み直せれば True。
+        """
+        return bool(self._host.reload_open_tabs())
 
     def on(self, event: str, callback: Callable) -> None:
         """このプラグインのイベント購読を足す。

@@ -1,10 +1,16 @@
 {
   "id": "com.ezco.example.png",
-  "name": "Example PNG Loader",
+  "name": {
+    "ja": "PNG 読み込みのサンプル",
+    "en": "Example PNG Loader"
+  },
   "version": "1.0.0",
   "api_version": 1,
   "entry": "plugin:FileLoader",
-  "description": "Sample .png loader. Overlays color and the Japanese label プラグイン読み込み表示 on purpose so it is obvious the plugin handled the file.",
+  "description": {
+    "ja": ".png をプラグイン経由で開くサンプル。プラグインが読んだと分かるように、色と「プラグイン読み込み表示」を重ねます。",
+    "en": "Sample .png loader. Overlays color and the Japanese label プラグイン読み込み表示 on purpose so it is obvious the plugin handled the file."
+  },
   "author": "EzCo",
   "formats": [[".png", "image"]]
 }

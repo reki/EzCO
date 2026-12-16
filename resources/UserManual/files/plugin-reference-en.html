@@ -59,11 +59,14 @@
                                 <li><a href="#open-tabs" class="toc-link">open_tabs</a></li>
                                 <li><a href="#register-action" class="toc-link">register_action</a></li>
                                 <li><a href="#register-config" class="toc-link">register_config</a></li>
+                                <li><a href="#register-config-dialog" class="toc-link">register_config_dialog</a></li>
                                 <li><a href="#register-config-json" class="toc-link">register_config_json</a></li>
                                 <li><a href="#register-config-sidebar" class="toc-link">register_config_sidebar</a></li>
+                                <li><a href="#register-file-filter" class="toc-link">register_file_filter</a></li>
                                 <li><a href="#register-filter" class="toc-link">register_filter</a></li>
                                 <li><a href="#register-sidebar" class="toc-link">register_sidebar</a></li>
                                 <li><a href="#reload-current" class="toc-link">reload_current</a></li>
+                                <li><a href="#reload-open-tabs" class="toc-link">reload_open_tabs</a></li>
                                 <li><a href="#required-setting-sidebar" class="toc-link">required_setting_sidebar</a></li>
                                 <li><a href="#run-action" class="toc-link">run_action</a></li>
                                 <li><a href="#set-config" class="toc-link">set_config</a></li>
@@ -142,6 +145,16 @@
                                     <td><code>setup()</code> then <a href="#register-filter"><code>register_filter</code></a>. Enable it in the Filter menu (not the same as plugin on/off)</td>
                                 </tr>
                                 <tr>
+                                    <td>Settings dialog</td>
+                                    <td><code>config_dialog: true</code> (not a permission)</td>
+                                    <td><code>setup()</code> then <a href="#register-config-dialog"><code>register_config_dialog</code></a>. Settings opens that dialog</td>
+                                </tr>
+                                <tr>
+                                    <td>File-list filter</td>
+                                    <td><a href="#permissions"><code>permissions.file_list: true</code></a></td>
+                                    <td><code>setup()</code> then <a href="#register-file-filter"><code>register_file_filter</code></a>. Once per listing</td>
+                                </tr>
+                                <tr>
                                     <td>Settings fields</td>
                                     <td>None (schema is code or JSON)</td>
                                     <td><code>load()</code> then <a href="#register-config"><code>register_config</code></a> / <a href="#register-config-json"><code>register_config_json</code></a></td>
@@ -190,10 +203,10 @@
                         <div class="api-field">
                             <div class="api-field-head">
                                 <span class="api-field-name">name</span>
-                                <span class="api-field-meta">string</span>
+                                <span class="api-field-meta">string or object</span>
                                 <span class="api-field-meta">required</span>
                             </div>
-                            <p>Display name shown in the plugin list.</p>
+                            <p>Display name in the plugin list. A string, or an object from language code to string. Each read uses the current language code, then the language-file fallback when that value is missing or blank. If both are empty, loading fails. A missing language is not treated as English.</p>
                         </div>
                         <div class="api-field">
                             <div class="api-field-head">
@@ -222,10 +235,10 @@
                         <div class="api-field">
                             <div class="api-field-head">
                                 <span class="api-field-name">description</span>
-                                <span class="api-field-meta">string</span>
+                                <span class="api-field-meta">string or object</span>
                                 <span class="api-field-meta">optional</span>
                             </div>
-                            <p>Short text shown in Plugin Settings.</p>
+                            <p>Short text shown in the plugin list. An object uses the same language codes as <code>name</code>. If both are empty, the text is empty.</p>
                         </div>
                         <div class="api-field">
                             <div class="api-field-head">
@@ -339,6 +352,11 @@
                                     <td>The plugin may put display filters on the registry. Registering does not run <code>process</code>. Only ids the user enables in the Filter menu enter the pipe</td>
                                 </tr>
                                 <tr>
+                                    <td><code>file_list</code></td>
+                                    <td><a href="#register-file-filter"><code>register_file_filter</code></a> fails the load. Plugin Settings status becomes "Failed: A registration without permission"</td>
+                                    <td>Can drop entries from a folder scan, an archive expand, or a single-file list, once per list. Plugins with no filter are not called</td>
+                                </tr>
+                                <tr>
                                     <td><code>inactive_callback</code></td>
                                     <td>A plugin that registered a sidebar does not get <code>current_changed</code> while every dock is hidden</td>
                                     <td>It still gets <code>current_changed</code> while hidden. Loader-only plugins do not need this (they already receive it)</td>
@@ -437,7 +455,7 @@ class _Entry:
                         <article id="loader-load" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>load(root, get_text, host)</code></div>
                             <div class="api-body">
-                                <p>Required. Called once after construct, even if the plugin is off. Keep the arguments on <code>self</code>. <code>register_config</code> is allowed here. UI registers (<code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code> / <code>register_action</code> / <code>register_filter</code> / <code>on</code> / <code>off</code>) raise and the plugin fails to load. If <code>load</code> raises after a register, the host drops that plugin's ledger and config schema.</p>
+                                <p>Required. Called once after construct, even if the plugin is off. Keep the arguments on <code>self</code>. <code>register_config</code> is allowed here. UI registers (<code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code> / <code>register_action</code> / <code>register_filter</code> / <code>register_config_dialog</code> / <code>register_file_filter</code> / <code>on</code> / <code>off</code>) raise and the plugin fails to load. If <code>load</code> raises after a register, the host drops that plugin's ledger and config schema.</p>
                                 <table>
                                     <thead><tr><th>Arg</th><th>Meaning</th></tr></thead>
                                     <tbody>
@@ -457,7 +475,7 @@ class _Entry:
                         <article id="setup-teardown" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>setup() / teardown()</code></div>
                             <div class="api-body">
-                                <p>Optional. Called on enable / disable. After teardown the host <code>clear_plugin</code> removes sidebars, actions, listeners, and that plugin's filter records. Pipe IDs stay. Config schemas stay. If <code>setup</code> raises, the host tries <code>teardown</code> then <code>clear_plugin</code>. It does not pass the failure to <code>teardown</code>. Do not call <code>off</code> / <code>unregister_*</code> from teardown. Teardown is only for plugin-owned things such as a <code>QThread</code> or timer. For a sidebar, set <code>manifest.sidebar: true</code> first. For a filter, set <code>permissions.filter: true</code> first. <code>setup</code> runs once on enable. App language changes do not call it.</p>
+                                <p>Optional. Called on enable / disable. After teardown the host <code>clear_plugin</code> removes sidebars, actions, listeners, that plugin's filter records, the settings dialog, and file-list filters. Pipe IDs stay. Config schemas stay. If <code>setup</code> raises, the host tries <code>teardown</code> then <code>clear_plugin</code>. It does not pass the failure to <code>teardown</code>. Do not call <code>off</code> / <code>unregister_*</code> from teardown. Teardown is only for plugin-owned things such as a <code>QThread</code> or timer. For a sidebar, set <code>manifest.sidebar: true</code> first. For a filter, set <code>permissions.filter: true</code> first. For a settings dialog override, set <code>config_dialog: true</code> first. For a file-list filter, set <code>permissions.file_list: true</code> first. <code>setup</code> runs once on enable. App language changes do not call it.</p>
 <pre class="api-example">def setup(self):
     widget = self.host.load_ui(self.root.read_ui("sidebar.ui"))
     self.host.register_sidebar("info", "{title}", widget)
@@ -487,6 +505,8 @@ def teardown(self):
                                 <tr><td>File-loader methods</td><td><code>formats</code></td></tr>
                                 <tr><td><code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code></td><td><code>sidebar: true</code></td></tr>
                                 <tr><td><code>register_filter</code></td><td><code>permissions.filter: true</code></td></tr>
+                                <tr><td><code>register_config_dialog</code></td><td><code>config_dialog: true</code></td></tr>
+                                <tr><td><code>register_file_filter</code></td><td><code>permissions.file_list: true</code></td></tr>
                             </tbody>
                         </table>
 
@@ -598,9 +618,9 @@ host.off("current_changed")</pre>
                             </div>
                         </article>
                         <article id="register-action" class="api-member">
-                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_action(action_id, label, callback, aliases=None) -&gt; None</code></div>
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_action(action_id, label, callback, aliases=None, add_menu=False) -&gt; None</code></div>
                             <div class="api-body">
-                                <p>Custom action. Public id is <code>plugin:{plugin_id}:{action_id}</code>. <code>action_id</code> cannot be <code>sidebar</code> or contain <code>:</code>. Appears in shortcut / gesture lists. No default key.</p>
+                                <p>Custom action. Public id is <code>plugin:{plugin_id}:{action_id}</code>. <code>action_id</code> cannot be <code>sidebar</code> or contain <code>:</code>. Appears in shortcut / gesture lists. No default key. <code>add_menu</code> defaults to <code>False</code>. Only <code>True</code> adds it to the Plugins menu under Extensions. <code>False</code> still appears in shortcut and gesture lists. A non-bool raises <code>ValueError</code>.</p>
 <pre class="api-example">def _reload():
     self._refresh(host.get_current("folder"))
 
@@ -648,6 +668,14 @@ host.register_config(
                                 <p class="api-see">See also: <a href="#register-config-json"><code>register_config_json</code></a> / <a href="#get-config"><code>get_config</code></a> / <a href="#set-config"><code>set_config</code></a> / <a href="#delete-config"><code>delete_config</code></a></p>
                             </div>
                         </article>
+                        <article id="register-config-dialog" class="api-member">
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_dialog(callback) -&gt; None</code></div>
+                            <div class="api-body">
+                                <p>Replaces the settings dialog. Requires <code>manifest.config_dialog: true</code> first. This is not a permission. <code>setup()</code> only. An undeclared call, or a <code>callback</code> that is not callable, fails the load. <code>callback(parent)</code> runs on the GUI thread from the Settings button or a row click. The plugin creates and opens a <code>QDialog</code>. Apply, cancel, and reset belong to the plugin. Save with <a href="#set-config"><code>set_config</code></a> / <a href="#reset-config"><code>reset_config</code></a>. Once registered, the Settings button and row click open this callback whether or not any field is visible. They do not open the generic dialog or Clear hidden data. A failing callback does not fall back to the generic dialog. Disable removes it through <code>clear_plugin</code>. Teardown does not.</p>
+<pre class="api-example">def setup(self):
+    self.host.register_config_dialog(self._open_dialog)</pre>
+                            </div>
+                        </article>
                         <article id="register-config-json" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_json(name) -&gt; None</code></div>
                             <div class="api-body">
@@ -666,6 +694,16 @@ host.register_config(
 <pre class="api-example">def setup(self):
     self.host.register_config_sidebar("text_image", "{title}")</pre>
                                 <p class="api-see">See also: <a href="#required-setting-sidebar"><code>required_setting_sidebar</code></a> / <a href="#register-sidebar"><code>register_sidebar</code></a></p>
+                            </div>
+                        </article>
+                        <article id="register-file-filter" class="api-member">
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.register_file_filter(callback) -&gt; None</code></div>
+                            <div class="api-body">
+                                <p>Drops entries from the load list. Requires <a href="#permissions"><code>permissions.file_list: true</code></a> first. <code>setup()</code> only. Without it the load fails. <code>callback(entries) -&gt; list</code> runs once per folder scan, archive expand, or single-file list. It is not called per file. Each element is the same object the host passed. <code>kind</code> is <code>file</code> or <code>archive</code>, <code>path</code> is the file or archive path, <code>name</code> is the final segment, <code>entry</code> is the path inside an archive (empty for a normal file), and <code>root</code> is only the folder or file EzCo opened. An archive found inside that folder is not <code>root</code>. Do not touch widgets. The call may run on the scan thread. Read settings once before the call, not once per file.</p>
+                                <p>Several filters run in registration order. Each sees the previous result and cannot restore a dropped entry. Returned entries must be the same objects, and the host keeps input order. Unknown entries, duplicates, and reordering are logged and ignored. A return that is not a list, and an exception, skip that filter, keep the previous list, and log the plugin name. The input list is not given to the plugin to mutate. Zero entries is a valid result and does not restore the original list. The archive entry cache stays as it was before the filter. When no file filter is registered, the host does not build path info and does not call plugins. Disable removes the filter through <code>clear_plugin</code>. Teardown does not. There is no time limit on regular expressions. A pathological pattern can stall.</p>
+                                <p>The exclude-list sample matches the file only against the opened root. An archive inside an opened folder is not a file match. Images inside it are judged on the image side, the same as images directly in the folder. Only when the archive itself is opened is that archive the file-match root, and then an image full path is the path inside the archive. The comparison target and the method are independent. Separators are <code>/</code>. <code>archive://</code> is not a comparison subject. Exact, partial, and wildcard ignore case. A wildcard applies to the whole string, and <code>*</code> can cross <code>/</code>. A regular expression is used as written. Only rules whose file match hits are used. An image that hits any exclude rule is dropped. If any include rule applies, an image that hits none of them is dropped. Exclude wins, and order does not change the result. An image that is the subject of no rule is kept. A corrupt stored rule is skipped. A corrupt include rule is not treated as a miss, so it does not drop every image.</p>
+<pre class="api-example">def setup(self):
+    self.host.register_file_filter(self._filter)</pre>
                             </div>
                         </article>
                         <article id="register-filter" class="api-member">
@@ -702,6 +740,13 @@ host.register_sidebar(
                             <div class="api-body">
                                 <p>Reopens the current file and clears the image cache. <code>page</code> is 1-based. Omit it to keep the current page. Out-of-range values are clamped.</p>
 <pre class="api-example">host.reload_current(3)</pre>
+                            </div>
+                        </article>
+                        <article id="reload-open-tabs" class="api-member">
+                            <div class="api-sig"><span class="api-kind">method</span><code>host.reload_open_tabs() -&gt; bool</code></div>
+                            <div class="api-body">
+                                <p>Reopens every open tab, starting with the current tab. Runs on the GUI thread.</p>
+<pre class="api-example">host.reload_open_tabs()</pre>
                             </div>
                         </article>
                         <article id="required-setting-sidebar" class="api-member">
@@ -790,6 +835,7 @@ host.set_config("bookmarks", bookmarks)</pre>
                             <li><code>multiple=True</code> stores a JSON array. <code>[]</code> is kept as-is (zero items are allowed). <code>required=True</code> (default False) rejects empty values on save. An empty default may still be registered. If the type cannot represent empty, <code>required</code> has no extra effect.</li>
                             <li><code>suffix</code> is display-only to the right of numeric fields and is not stored. <code>description</code> is a tooltip only when set (no fallback to the label).</li>
                             <li><code>label</code> / <code>description</code> / <code>suffix</code> / choice labels translate at display time only when the whole string is <code>{key}</code>. <code>"A{title}B"</code> stays literal.</li>
+                            <li>A plugin that registered <a href="#register-config-dialog"><code>register_config_dialog</code></a> with <code>config_dialog: true</code> opens its own dialog from the Settings column and from a row click, whether or not any field is visible. That path does not open the generic dialog or Clear hidden data.</li>
                             <li>If any field is visible, the Settings column or a row click other than License and Enabled opens the dialog. When the schema has hidden data (<code>hidden</code> or <code>map</code>), Clear hidden data sits beside Reset. Reset also returns hidden and map values to defaults. Cancel restores that hidden data to the values from when the dialog opened. If there are no visible fields and only hidden data, that button clears it, and neither the dialog nor a row click opens. No fields stay <code>-</code>. The button follows the schema, not stored rows. After confirmation, only the current profile's hidden data returns to defaults. That clear button leaves visible values as they are.</li>
                         </ul>
 
@@ -815,7 +861,7 @@ host.set_config("bookmarks", bookmarks)</pre>
 
                         <h4>Settings dialog</h4>
                         <ul>
-                            <li>Settings on the plugin row opens a small dialog with only the visible fields. <code>hidden</code> and <code>map</code> are omitted. If hidden data is registered, Clear hidden data sits beside Reset. Reset also returns hidden and map values to defaults, and Cancel restores them to the values from when the dialog opened.</li>
+                            <li>A plugin that registered <code>config_dialog</code> opens its own dialog from Settings on the plugin row. Otherwise, Settings on the plugin row opens a small dialog with only the visible fields. <code>hidden</code> and <code>map</code> are omitted. If hidden data is registered, Clear hidden data sits beside Reset. Reset also returns hidden and map values to defaults, and Cancel restores them to the values from when the dialog opened.</li>
                             <li>OK / Apply on that dialog writes to the database immediately. It does not wait for OK on the host Plugin Settings dialog.</li>
                             <li>Reset deletes stored overrides of visible fields and restores the schema <code>default</code>. It also returns hidden and map values to defaults. Cancel restores that hidden data to the values from when the dialog opened. Non-sync fields reset on Apply; numeric <code>sync</code> fields reset immediately. An empty required default is valid as the unset state. <code>reload=True</code> also reopens the image.</li>
                             <li>Cancel drops unsaved edits. It also restores any <code>sync</code> preview writes to the snapshot from when the dialog opened, or from the last Apply. <code>reload</code> fields also reopen the image. Esc and the window close button do the same.</li>
