@@ -76,7 +76,7 @@ def test_refresh_display_titles_remounts_without_unmount():
         unmounted.append((plugin_id, sidebar_id))
 
     host.bind(parent=None, mount_sidebar=mount, unmount_sidebar=unmount)
-    host.set_manifest_provides("com.example.x", sidebar=True)
+    host.set_manifest_permissions("com.example.x", {"sidebar": True})
     host.enter_phase("com.example.x", "setup")
     scoped = _bind(host, "com.example.x", {"title": "題名"})
     widget = object()
@@ -95,7 +95,7 @@ def test_refresh_display_titles_calls_refresh_labels():
     """refresh_display_titles がウィジェットの refresh_labels を一度も呼ばない。"""
     host = PluginHost()
     host.bind(parent=None, mount_sidebar=lambda *_args: None)
-    host.set_manifest_provides("com.example.x", sidebar=True)
+    host.set_manifest_permissions("com.example.x", {"sidebar": True})
     host.enter_phase("com.example.x", "setup")
 
     class _Labeled:

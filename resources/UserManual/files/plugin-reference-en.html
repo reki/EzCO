@@ -136,7 +136,7 @@
                                 </tr>
                                 <tr>
                                     <td>Sidebar</td>
-                                    <td><code>sidebar: true</code> (do not list widget or ids)</td>
+                                    <td><a href="#permissions"><code>permissions.sidebar: true</code></a> (do not list widget or ids)</td>
                                     <td><code>setup()</code> then <a href="#register-sidebar"><code>register_sidebar</code></a> or <a href="#register-config-sidebar"><code>register_config_sidebar</code></a></td>
                                 </tr>
                                 <tr>
@@ -146,7 +146,7 @@
                                 </tr>
                                 <tr>
                                     <td>Settings dialog</td>
-                                    <td><code>config_dialog: true</code> (not a permission)</td>
+                                    <td><a href="#permissions"><code>permissions.custom_config_dialog: true</code></a></td>
                                     <td><code>setup()</code> then <a href="#register-config-dialog"><code>register_config_dialog</code></a>. Settings opens that dialog</td>
                                 </tr>
                                 <tr>
@@ -267,18 +267,6 @@
   "formats": [[[".txt", ".log"], "archive"]]
 }</pre>
                         </div>
-                        <div class="api-field">
-                            <div class="api-field-head">
-                                <span class="api-field-name">sidebar</span>
-                                <span class="api-field-meta">bool</span>
-                                <span class="api-field-meta">optional</span>
-                            </div>
-                            <p>Declare that this plugin uses a sidebar. Do not list widget or sidebar ids. Pass the widget from <code>setup()</code> via <a href="#register-sidebar"><code>register_sidebar</code></a>, or let the host build one with <a href="#register-config-sidebar"><code>register_config_sidebar</code></a>. Without this flag the plugin fails to load. Plugin Settings status becomes "Failed: A registration without permission".</p>
-<pre class="api-example">{
-  "sidebar": true
-}</pre>
-                        </div>
-
                         <p class="api-caption">Sample (image loader)</p>
 <pre class="api-example">{
   "id": "com.example.png_loader",
@@ -299,7 +287,9 @@
   "entry": "plugin:MyPlugin",
   "description": "Shows info for the current folder.",
   "author": "Example",
-  "sidebar": true
+  "permissions": {
+    "sidebar": true
+  }
 }</pre>
                         <p class="api-caption">Sample (current_changed while hidden)</p>
 <pre class="api-example">{
@@ -310,8 +300,8 @@
   "entry": "plugin:MyPlugin",
   "description": "Shows info for the current folder.",
   "author": "Example",
-  "sidebar": true,
   "permissions": {
+    "sidebar": true,
     "inactive_callback": true
   }
 }</pre>
@@ -336,13 +326,15 @@
   "api_version": 1,
   "entry": "plugin:TextImagePlugin",
   "formats": [[[".txt", ".log"], "archive"]],
-  "sidebar": true
+  "permissions": {
+    "sidebar": true
+  }
 }</pre>
                     </section>
 
                     <section id="permissions" class="config-section">
                         <h3>Manifest permissions</h3>
-                        <p><code>manifest.json</code> <code>permissions</code> is the only source. The host reads it before load. You cannot pass permissions to <code>register_sidebar</code> or <code>register_filter</code>. This is not an OS sandbox. Unknown keys are ignored. Values must be JSON <code>true</code> / <code>false</code> (the string <code>"false"</code> or <code>1</code> fails to load).</p>
+                        <p>The manifest root is the plugin itself. Special capabilities belong only in <code>permissions</code>. The host reads them before load. You cannot pass permissions to <code>register_sidebar</code> or <code>register_filter</code>. A leftover root <code>config_dialog</code> is ignored and does not grant a permission. This is not an OS sandbox. Unknown keys are ignored. Values must be JSON <code>true</code> / <code>false</code> (the string <code>"false"</code> or <code>1</code> fails to load).</p>
                         <table>
                             <thead><tr><th>Key</th><th>Without it</th><th>With it</th></tr></thead>
                             <tbody>
@@ -360,6 +352,16 @@
                                     <td><code>inactive_callback</code></td>
                                     <td>A plugin that registered a sidebar does not get <code>current_changed</code> while every dock is hidden</td>
                                     <td>It still gets <code>current_changed</code> while hidden. Loader-only plugins do not need this (they already receive it)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>sidebar</code></td>
+                                    <td><a href="#register-sidebar"><code>register_sidebar</code></a> / <a href="#register-config-sidebar"><code>register_config_sidebar</code></a> / <a href="#required-setting-sidebar"><code>required_setting_sidebar</code></a> fails the load. Plugin Settings status becomes "Failed: A registration without permission"</td>
+                                    <td>The plugin may show a sidebar. Do not list widget or ids</td>
+                                </tr>
+                                <tr>
+                                    <td><code>custom_config_dialog</code></td>
+                                    <td><a href="#register-config-dialog"><code>register_config_dialog</code></a> fails the load. Plugin Settings status becomes "Failed: A registration without permission"</td>
+                                    <td>The plugin may replace the host settings dialog. Settings opens that dialog</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -475,7 +477,7 @@ class _Entry:
                         <article id="setup-teardown" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>setup() / teardown()</code></div>
                             <div class="api-body">
-                                <p>Optional. Called on enable / disable. After teardown the host <code>clear_plugin</code> removes sidebars, actions, listeners, that plugin's filter records, the settings dialog, and file-list filters. Pipe IDs stay. Config schemas stay. If <code>setup</code> raises, the host tries <code>teardown</code> then <code>clear_plugin</code>. It does not pass the failure to <code>teardown</code>. Do not call <code>off</code> / <code>unregister_*</code> from teardown. Teardown is only for plugin-owned things such as a <code>QThread</code> or timer. For a sidebar, set <code>manifest.sidebar: true</code> first. For a filter, set <code>permissions.filter: true</code> first. For a settings dialog override, set <code>config_dialog: true</code> first. For a file-list filter, set <code>permissions.file_list: true</code> first. <code>setup</code> runs once on enable. App language changes do not call it.</p>
+                                <p>Optional. Called on enable / disable. After teardown the host <code>clear_plugin</code> removes sidebars, actions, listeners, that plugin's filter records, the settings dialog, and file-list filters. Pipe IDs stay. Config schemas stay. If <code>setup</code> raises, the host tries <code>teardown</code> then <code>clear_plugin</code>. It does not pass the failure to <code>teardown</code>. Do not call <code>off</code> / <code>unregister_*</code> from teardown. Teardown is only for plugin-owned things such as a <code>QThread</code> or timer. For a sidebar, set <code>permissions.sidebar: true</code> first. For a filter, set <code>permissions.filter: true</code> first. For a settings dialog override, set <code>permissions.custom_config_dialog: true</code> first. For a file-list filter, set <code>permissions.file_list: true</code> first. <code>setup</code> runs once on enable. App language changes do not call it.</p>
 <pre class="api-example">def setup(self):
     widget = self.host.load_ui(self.root.read_ui("sidebar.ui"))
     self.host.register_sidebar("info", "{title}", widget)
@@ -503,9 +505,9 @@ def teardown(self):
                             <thead><tr><th>API</th><th>Declare first in the manifest</th></tr></thead>
                             <tbody>
                                 <tr><td>File-loader methods</td><td><code>formats</code></td></tr>
-                                <tr><td><code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code></td><td><code>sidebar: true</code></td></tr>
+                                <tr><td><code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code></td><td><code>permissions.sidebar: true</code></td></tr>
                                 <tr><td><code>register_filter</code></td><td><code>permissions.filter: true</code></td></tr>
-                                <tr><td><code>register_config_dialog</code></td><td><code>config_dialog: true</code></td></tr>
+                                <tr><td><code>register_config_dialog</code></td><td><code>permissions.custom_config_dialog: true</code></td></tr>
                                 <tr><td><code>register_file_filter</code></td><td><code>permissions.file_list: true</code></td></tr>
                             </tbody>
                         </table>
@@ -671,7 +673,7 @@ host.register_config(
                         <article id="register-config-dialog" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_dialog(callback) -&gt; None</code></div>
                             <div class="api-body">
-                                <p>Replaces the settings dialog. Requires <code>manifest.config_dialog: true</code> first. This is not a permission. <code>setup()</code> only. An undeclared call, or a <code>callback</code> that is not callable, fails the load. <code>callback(parent)</code> runs on the GUI thread from the Settings button or a row click. The plugin creates and opens a <code>QDialog</code>. Apply, cancel, and reset belong to the plugin. Save with <a href="#set-config"><code>set_config</code></a> / <a href="#reset-config"><code>reset_config</code></a>. Once registered, the Settings button and row click open this callback whether or not any field is visible. They do not open the generic dialog or Clear hidden data. A failing callback does not fall back to the generic dialog. Disable removes it through <code>clear_plugin</code>. Teardown does not.</p>
+                                <p>Replaces the settings dialog. Requires <code>permissions.custom_config_dialog: true</code> first. <code>setup()</code> only. A call without that permission, or a <code>callback</code> that is not callable, fails the load. <code>callback(parent)</code> runs on the GUI thread from the Settings button or a row click. The plugin creates and opens a <code>QDialog</code>. Apply, cancel, and reset belong to the plugin. Save with <a href="#set-config"><code>set_config</code></a> / <a href="#reset-config"><code>reset_config</code></a>. Once registered, the Settings button and row click open this callback whether or not any field is visible. They do not open the generic dialog or Clear hidden data. A failing callback does not fall back to the generic dialog. Disable removes it through <code>clear_plugin</code>. Teardown does not.</p>
 <pre class="api-example">def setup(self):
     self.host.register_config_dialog(self._open_dialog)</pre>
                             </div>
@@ -690,7 +692,7 @@ host.register_config(
                         <article id="register-config-sidebar" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_sidebar(sidebar_id, title, aliases=None) -&gt; None</code></div>
                             <div class="api-body">
-                                <p>Builds the form from <a href="#required-setting-sidebar"><code>required_setting_sidebar()</code></a> and calls <a href="#register-sidebar"><code>register_sidebar</code></a>. <code>setup()</code> only. Requires <code>manifest.sidebar: true</code> and at least one config field. Having config does not auto-register a sidebar. The generated sidebar saves visible fields immediately. <code>hidden</code> and <code>map</code> are omitted (numeric types debounce 500ms; <code>sync</code> is ignored). After writing a <code>reload=True</code> key the host calls <code>reload_current()</code>. There is no Apply button. Reset asks for confirmation. Plugins that reopen with their own page anchor must not set <code>reload</code>.</p>
+                                <p>Builds the form from <a href="#required-setting-sidebar"><code>required_setting_sidebar()</code></a> and calls <a href="#register-sidebar"><code>register_sidebar</code></a>. <code>setup()</code> only. Requires <code>permissions.sidebar: true</code> and at least one config field. Having config does not auto-register a sidebar. The generated sidebar saves visible fields immediately. <code>hidden</code> and <code>map</code> are omitted (numeric types debounce 500ms; <code>sync</code> is ignored). After writing a <code>reload=True</code> key the host calls <code>reload_current()</code>. There is no Apply button. Reset asks for confirmation. Plugins that reopen with their own page anchor must not set <code>reload</code>.</p>
 <pre class="api-example">def setup(self):
     self.host.register_config_sidebar("text_image", "{title}")</pre>
                                 <p class="api-see">See also: <a href="#required-setting-sidebar"><code>required_setting_sidebar</code></a> / <a href="#register-sidebar"><code>register_sidebar</code></a></p>
@@ -721,7 +723,7 @@ host.register_filter("sharp", "{sharp}", _sharp)
                         <article id="register-sidebar" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_sidebar(sidebar_id, title, widget_or_layout, aliases=None) -&gt; None</code></div>
                             <div class="api-body">
-                                <p>Set <code>manifest.sidebar</code> to <code>true</code> first (do not list widget or ids in the manifest). Then call this from <code>setup()</code>. Without the flag the plugin fails to load. Plugin Settings status becomes "Failed: A registration without permission". <code>QWidget</code> or <code>QLayout</code>. The host docks it and auto-registers <code>plugin:{plugin_id}:sidebar:{sidebar_id}</code>. The dock title and sidebar menu use <code>title</code>; shortcut / gesture labels become <code>Show/Hide {title} Sidebar</code>. <code>aliases</code> are old shortcut ids. Do not pass permissions here.</p>
+                                <p>Set <code>permissions.sidebar</code> to <code>true</code> first (do not list widget or ids in the manifest). Then call this from <code>setup()</code>. Without the permission the plugin fails to load. Plugin Settings status becomes "Failed: A registration without permission". <code>QWidget</code> or <code>QLayout</code>. The host docks it and auto-registers <code>plugin:{plugin_id}:sidebar:{sidebar_id}</code>. The dock title and sidebar menu use <code>title</code>; shortcut / gesture labels become <code>Show/Hide {title} Sidebar</code>. <code>aliases</code> are old shortcut ids. Do not pass permissions here.</p>
 <pre class="api-example">widget = QWidget()
 host.register_sidebar("info", "{title}", widget)
 # Public id: plugin:com.example.sidebar:sidebar:info
@@ -752,7 +754,7 @@ host.register_sidebar(
                         <article id="required-setting-sidebar" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.required_setting_sidebar() -&gt; QWidget</code></div>
                             <div class="api-body">
-                                <p>Returns a settings form built from registered config fields. <code>setup()</code> only. Requires <code>manifest.sidebar: true</code>. Raises if there are no fields. To dock it as-is, use <a href="#register-config-sidebar"><code>register_config_sidebar</code></a>. Use this when embedding into your own layout. After a language change, call <code>refresh_labels()</code> from <code>language_changed</code>. Forms the host mounted itself also refresh labels when dock titles are swapped.</p>
+                                <p>Returns a settings form built from registered config fields. <code>setup()</code> only. Requires <code>permissions.sidebar: true</code>. Raises if there are no fields. To dock it as-is, use <a href="#register-config-sidebar"><code>register_config_sidebar</code></a>. Use this when embedding into your own layout. After a language change, call <code>refresh_labels()</code> from <code>language_changed</code>. Forms the host mounted itself also refresh labels when dock titles are swapped.</p>
 <pre class="api-example">widget = self.host.required_setting_sidebar()
 layout.addWidget(widget)</pre>
                                 <p class="api-see">See also: <a href="#register-config-sidebar"><code>register_config_sidebar</code></a></p>
@@ -835,7 +837,7 @@ host.set_config("bookmarks", bookmarks)</pre>
                             <li><code>multiple=True</code> stores a JSON array. <code>[]</code> is kept as-is (zero items are allowed). <code>required=True</code> (default False) rejects empty values on save. An empty default may still be registered. If the type cannot represent empty, <code>required</code> has no extra effect.</li>
                             <li><code>suffix</code> is display-only to the right of numeric fields and is not stored. <code>description</code> is a tooltip only when set (no fallback to the label).</li>
                             <li><code>label</code> / <code>description</code> / <code>suffix</code> / choice labels translate at display time only when the whole string is <code>{key}</code>. <code>"A{title}B"</code> stays literal.</li>
-                            <li>A plugin that registered <a href="#register-config-dialog"><code>register_config_dialog</code></a> with <code>config_dialog: true</code> opens its own dialog from the Settings column and from a row click, whether or not any field is visible. That path does not open the generic dialog or Clear hidden data.</li>
+                            <li>A plugin that registered <a href="#register-config-dialog"><code>register_config_dialog</code></a> with <code>permissions.custom_config_dialog</code> opens its own dialog from the Settings column and from a row click, whether or not any field is visible. That path does not open the generic dialog or Clear hidden data.</li>
                             <li>If any field is visible, the Settings column or a row click other than License and Enabled opens the dialog. When the schema has hidden data (<code>hidden</code> or <code>map</code>), Clear hidden data sits beside Reset. Reset also returns hidden and map values to defaults. Cancel restores that hidden data to the values from when the dialog opened. If there are no visible fields and only hidden data, that button clears it, and neither the dialog nor a row click opens. No fields stay <code>-</code>. The button follows the schema, not stored rows. After confirmation, only the current profile's hidden data returns to defaults. That clear button leaves visible values as they are.</li>
                         </ul>
 
@@ -861,7 +863,7 @@ host.set_config("bookmarks", bookmarks)</pre>
 
                         <h4>Settings dialog</h4>
                         <ul>
-                            <li>A plugin that registered <code>config_dialog</code> opens its own dialog from Settings on the plugin row. Otherwise, Settings on the plugin row opens a small dialog with only the visible fields. <code>hidden</code> and <code>map</code> are omitted. If hidden data is registered, Clear hidden data sits beside Reset. Reset also returns hidden and map values to defaults, and Cancel restores them to the values from when the dialog opened.</li>
+                            <li>A plugin that registered its own settings dialog opens that dialog from Settings on the plugin row. Otherwise, Settings on the plugin row opens a small dialog with only the visible fields. <code>hidden</code> and <code>map</code> are omitted. If hidden data is registered, Clear hidden data sits beside Reset. Reset also returns hidden and map values to defaults, and Cancel restores them to the values from when the dialog opened.</li>
                             <li>OK / Apply on that dialog writes to the database immediately. It does not wait for OK on the host Plugin Settings dialog.</li>
                             <li>Reset deletes stored overrides of visible fields and restores the schema <code>default</code>. It also returns hidden and map values to defaults. Cancel restores that hidden data to the values from when the dialog opened. Non-sync fields reset on Apply; numeric <code>sync</code> fields reset immediately. An empty required default is valid as the unset state. <code>reload=True</code> also reopens the image.</li>
                             <li>Cancel drops unsaved edits. It also restores any <code>sync</code> preview writes to the snapshot from when the dialog opened, or from the last Apply. <code>reload</code> fields also reopen the image. Esc and the window close button do the same.</li>

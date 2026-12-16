@@ -22,8 +22,12 @@ def _denied(host: PluginHost, plugin_id: str, action):
 def test_init_rejects_every_register():
     """init で config、sidebar、config_sidebar、required_setting_sidebar、action、filter、設定ダイアログ、一覧フィルタ、on のいずれかが通る。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", sidebar=True, config_dialog=True)
-    host.set_manifest_permissions("com.example.x", {"filter": True, "file_list": True})
+    host.set_manifest_permissions("com.example.x", {
+        "filter": True,
+        "file_list": True,
+        "sidebar": True,
+        "custom_config_dialog": True,
+    })
     host.enter_phase("com.example.x", "init")
     scoped = host.scoped("com.example.x")
     _denied(host, "com.example.x", lambda: scoped.register_config("flag", "bool", True))
@@ -40,8 +44,12 @@ def test_init_rejects_every_register():
 def test_load_allows_config_rejects_ui_register():
     """load で config が登録されず、sidebar 以降の UI 登録が通る。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", sidebar=True, config_dialog=True)
-    host.set_manifest_permissions("com.example.x", {"filter": True, "file_list": True})
+    host.set_manifest_permissions("com.example.x", {
+        "filter": True,
+        "file_list": True,
+        "sidebar": True,
+        "custom_config_dialog": True,
+    })
     host.enter_phase("com.example.x", "load")
     scoped = host.scoped("com.example.x")
     scoped.register_config("flag", "bool", True)
@@ -59,8 +67,12 @@ def test_load_allows_config_rejects_ui_register():
 def test_setup_allows_config_and_ui_register():
     """setup で config、sidebar、action、filter、設定ダイアログ、一覧フィルタ、on が台帳に残らない。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", sidebar=True, config_dialog=True)
-    host.set_manifest_permissions("com.example.x", {"filter": True, "file_list": True})
+    host.set_manifest_permissions("com.example.x", {
+        "filter": True,
+        "file_list": True,
+        "sidebar": True,
+        "custom_config_dialog": True,
+    })
     host.enter_phase("com.example.x", "setup")
     scoped = host.scoped("com.example.x")
     scoped.register_config("flag", "bool", True)
@@ -79,8 +91,12 @@ def test_setup_allows_config_and_ui_register():
 def test_language_rejects_every_register():
     """language で登録と off が通る。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", sidebar=True, config_dialog=True)
-    host.set_manifest_permissions("com.example.x", {"filter": True, "file_list": True})
+    host.set_manifest_permissions("com.example.x", {
+        "filter": True,
+        "file_list": True,
+        "sidebar": True,
+        "custom_config_dialog": True,
+    })
     host.enter_phase("com.example.x", "language")
     scoped = host.scoped("com.example.x")
     _denied(host, "com.example.x", lambda: scoped.register_config("flag", "bool", True))

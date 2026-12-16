@@ -12,8 +12,8 @@
     "en": "Turns pages on a timer for each visible tab."
   },
   "author": "EzCo",
-  "sidebar": true,
   "permissions": {
-    "inactive_callback": true
+    "inactive_callback": true,
+    "sidebar": true
   }
 }

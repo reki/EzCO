@@ -1423,8 +1423,6 @@ class PluginHost:
         self._scoped: dict[str, "ScopedPluginHost"] = {}
         self._config_fields: dict[str, list[ConfigField]] = {}
         self._permissions: dict[str, MappingProxyType] = {}
-        self._declared_sidebar: dict[str, bool] = {}
-        self._declared_config_dialog: dict[str, bool] = {}
         self._config_dialogs: dict[str, Callable] = {}
         self._file_filters: list[tuple[str, Callable]] = []
         self._phases: dict[str, str] = {}
@@ -1622,14 +1620,12 @@ class PluginHost:
                 raw = {}
         self._permissions[key] = parse_permissions(raw)
 
-    def set_manifest_provides(self, plugin_id: str, formats=(), sidebar: bool = False, config_dialog: bool = False) -> None:
+    def set_manifest_provides(self, plugin_id: str, formats=()) -> None:
         """本体のロード経路だけが呼び、プラグイン API には出さない。
 
         Args:
             plugin_id: 対象のプラグイン ID。空なら何もしない。
             formats: FormatSpec の列、または正規化前の形式指定。
-            sidebar: サイドバーを宣言しているか。
-            config_dialog: 設定ダイアログの差し替えを宣言しているか。
         """
         key = str(plugin_id or "")
         if not key:
@@ -1638,8 +1634,6 @@ class PluginHost:
             specs = tuple(formats)
         else:
             specs = tuple(normalize_formats(formats))
-        self._declared_sidebar[key] = bool(sidebar)
-        self._declared_config_dialog[key] = bool(config_dialog)
         self._formats[key] = list(specs)
 
     def enter_phase(self, plugin_id: str, phase: str) -> None:
@@ -1938,10 +1932,10 @@ class PluginHost:
             aliases: 切替アクションのエイリアス。
 
         Raises:
-            PluginRegistrationDenied: phase が違う、または sidebar 未宣言のとき。
+            PluginRegistrationDenied: phase が違う、または sidebar 権限が無いとき。
         """
         self._deny_wrong_phase(plugin_id, "register_sidebar")
-        if not self._declared_sidebar.get(plugin_id):
+        if not self.has_manifest_permission(plugin_id, "sidebar"):
             raise PluginRegistrationDenied(plugin_id, "plugin_sidebar_not_declared")
         sidebar_id = str(sidebar_id or "").strip() or "main"
         widget = self._as_widget(widget_or_layout)
@@ -1970,11 +1964,11 @@ class PluginHost:
             そのプラグインの PluginConfigForm。
 
         Raises:
-            PluginRegistrationDenied: phase が違う、または sidebar 未宣言のとき。
+            PluginRegistrationDenied: phase が違う、または sidebar 権限が無いとき。
             ValueError: 設定項目が無いとき。
         """
         self._deny_wrong_phase(plugin_id, "required_setting_sidebar")
-        if not self._declared_sidebar.get(plugin_id):
+        if not self.has_manifest_permission(plugin_id, "sidebar"):
             raise PluginRegistrationDenied(plugin_id, "plugin_sidebar_not_declared")
         fields = self.configs_for(plugin_id)
         if not fields:
@@ -2197,11 +2191,11 @@ class PluginHost:
             callback: parent を受けてダイアログを開く関数。
 
         Raises:
-            PluginRegistrationDenied: phase が違う、または宣言が無いとき。
+            PluginRegistrationDenied: phase が違う、または custom_config_dialog 権限が無いとき。
             ValueError: callback が呼べないとき。
         """
         self._deny_wrong_phase(plugin_id, "register_config_dialog")
-        if not self._declared_config_dialog.get(plugin_id):
+        if not self.has_manifest_permission(plugin_id, "custom_config_dialog"):
             raise PluginRegistrationDenied(plugin_id, "plugin_config_dialog_not_declared")
         if not callable(callback):
             raise ValueError(get_log_text("plugin_config_dialog_invalid", plugin_id=plugin_id))

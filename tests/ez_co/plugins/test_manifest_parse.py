@@ -27,7 +27,7 @@ def _valid(**overrides):
 
 
 def test_parse_manifest_reads_required_fields():
-    """id、name、version、api、entry の module と class、説明、作者が読めず、権限と形式と sidebar が空の既定にならない。"""
+    """id、name、version、api、entry の module と class、説明、作者が読めず、権限と形式が空の既定にならない。"""
     manifest = parse_manifest(_valid(description="d", author="a"))
     assert manifest.plugin_id == "com.example.x"
     assert manifest.name == "Example"
@@ -39,8 +39,6 @@ def test_parse_manifest_reads_required_fields():
     assert manifest.author == "a"
     assert dict(manifest.permissions) == {}
     assert manifest.formats == ()
-    assert manifest.sidebar is False
-    assert manifest.config_dialog is False
 
 
 @pytest.mark.parametrize(
@@ -109,16 +107,26 @@ def test_parse_manifest_rejects_non_bool_file_list_permission(value):
         parse_manifest(_valid(permissions={"file_list": value}))
 
 
-def test_parse_manifest_reads_config_dialog():
-    """config_dialog の true が真として残らない。"""
+def test_parse_manifest_reads_custom_config_dialog_permission():
+    """custom_config_dialog の true が真として残らず、ルートの config_dialog が権限になる。"""
+    manifest = parse_manifest(_valid(
+        config_dialog=True,
+        permissions={"custom_config_dialog": True},
+    ))
+    assert manifest.permissions["custom_config_dialog"] is True
+    assert "config_dialog" not in manifest.permissions
+
+
+def test_parse_manifest_ignores_root_config_dialog():
+    """ルートの config_dialog だけを書くと、custom_config_dialog が付く。"""
     manifest = parse_manifest(_valid(config_dialog=True))
-    assert manifest.config_dialog is True
+    assert dict(manifest.permissions) == {}
 
 
-def test_parse_manifest_rejects_non_bool_config_dialog():
-    """config_dialog が文字列でも manifest.config_dialog の ValueError にならない。"""
-    with pytest.raises(ValueError, match="manifest.config_dialog"):
-        parse_manifest(_valid(config_dialog="yes"))
+def test_parse_manifest_rejects_non_bool_custom_config_dialog_permission():
+    """custom_config_dialog が文字列でも manifest.permissions.custom_config_dialog の ValueError にならない。"""
+    with pytest.raises(ValueError, match="manifest.permissions.custom_config_dialog"):
+        parse_manifest(_valid(permissions={"custom_config_dialog": "yes"}))
 
 
 def test_parse_manifest_reads_filter_permission_false():
@@ -163,18 +171,21 @@ def test_parse_manifest_permissions_come_from_json_only():
     assert dict(manifest.permissions) == {}
 
 
-def test_parse_manifest_reads_formats_and_sidebar():
-    """.TXT の archive と png の image に揃わず、sidebar の true が真にならない。"""
+def test_parse_manifest_reads_formats_and_sidebar_permission():
+    """.TXT の archive と png の image に揃わず、permissions.sidebar の true が真にならない。"""
     from ez_co.plugins.api import FileKind
 
     manifest = parse_manifest(
-        _valid(formats=[[".TXT", "arch"], {"ext": "png", "kind": "image"}], sidebar=True)
+        _valid(
+            formats=[[".TXT", "arch"], {"ext": "png", "kind": "image"}],
+            permissions={"sidebar": True},
+        )
     )
     assert [(item.extension, item.kind) for item in manifest.formats] == [
         (".txt", FileKind.ARCHIVE),
         (".png", FileKind.IMAGE),
     ]
-    assert manifest.sidebar is True
+    assert manifest.permissions["sidebar"] is True
 
 
 def test_parse_manifest_expands_format_ext_list():
@@ -198,8 +209,32 @@ def test_parse_manifest_rejects_invalid_formats():
         parse_manifest(_valid(formats=[{"extension": ".txt", "type": "archive"}]))
 
 
-def test_parse_manifest_rejects_invalid_sidebar():
-    """sidebar が文字列でも manifest.sidebar の ValueError にならない。"""
+def test_parse_manifest_rejects_invalid_sidebar_permission():
+    """permissions.sidebar が文字列でも manifest.permissions.sidebar の ValueError にならない。"""
+    with pytest.raises(ValueError, match="manifest.permissions.sidebar"):
+        parse_manifest(_valid(permissions={"sidebar": "yes"}))
+
+
+def test_parse_manifest_reads_root_sidebar_as_permission():
+    """ルートの sidebar が true でも permissions.sidebar が付かない。"""
+    manifest = parse_manifest(_valid(sidebar=True))
+    assert manifest.permissions["sidebar"] is True
+
+
+def test_parse_manifest_root_sidebar_false_adds_nothing():
+    """ルートの sidebar が false でも permissions.sidebar が付く。"""
+    manifest = parse_manifest(_valid(sidebar=False))
+    assert dict(manifest.permissions) == {}
+
+
+def test_parse_manifest_root_sidebar_does_not_override_permission():
+    """ルートの sidebar が true でも、permissions.sidebar の false が true になる。"""
+    manifest = parse_manifest(_valid(sidebar=True, permissions={"sidebar": False}))
+    assert manifest.permissions["sidebar"] is False
+
+
+def test_parse_manifest_rejects_non_bool_root_sidebar():
+    """ルートの sidebar が文字列でも manifest.sidebar の ValueError にならない。"""
     with pytest.raises(ValueError, match="manifest.sidebar"):
         parse_manifest(_valid(sidebar="yes"))
 

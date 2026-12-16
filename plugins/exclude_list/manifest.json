@@ -12,9 +12,9 @@
     "en": "Skips images that match exclude rules, or keeps only images that match include rules, for the folder or archive EzCo opened."
   },
   "author": "EzCo",
-  "sidebar": true,
-  "config_dialog": true,
   "permissions": {
-    "file_list": true
+    "file_list": true,
+    "sidebar": true,
+    "custom_config_dialog": true
   }
 }

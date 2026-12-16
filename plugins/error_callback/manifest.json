@@ -12,5 +12,7 @@
     "en": "Test plugin with a sidebar Error button that raises. Not for production."
   },
   "author": "EzCo",
-  "sidebar": true
+  "permissions": {
+    "sidebar": true
+  }
 }

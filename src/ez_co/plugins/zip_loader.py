@@ -20,7 +20,8 @@ from ez_co.plugins.manifest import (
     manifest_display_text,
     parse_formats,
     parse_manifest,
-    parse_sidebar,
+    parse_permissions,
+    with_root_sidebar,
 )
 from ez_co.plugins.root import PluginRoot, open_plugin_source
 from ez_co.utils.language_manager import get_log_text
@@ -347,6 +348,7 @@ def peek_manifest(path: Path) -> dict:
     if not plugin_id:
         raise ValueError("manifest.id is required")
     formats = parse_formats(raw.get("formats"))
+    permissions = with_root_sidebar(parse_permissions(raw.get("permissions")), raw.get("sidebar"))
     raw_name = raw.get("name")
     if raw_name is None:
         name = path.name
@@ -364,7 +366,7 @@ def peek_manifest(path: Path) -> dict:
         "version": version,
         "description": description,
         "formats": [[spec.extension, spec.kind.value] for spec in formats],
-        "sidebar": parse_sidebar(raw.get("sidebar")),
+        "sidebar": bool(permissions.get("sidebar")),
     }
 
 
@@ -420,7 +422,7 @@ def load_plugin(path: Path, host=None) -> tuple[PluginManifest, Any, PluginRoot,
         manifest、インスタンス、root、アーカイブ。
 
     Raises:
-        ValueError: manifest が不正、API 版が違う、entry が src に無い、または担当も sidebar も setup も無いとき。
+        ValueError: manifest が不正、API 版が違う、entry が src に無い、または担当も permissions.sidebar も setup も無いとき。
     """
     path = Path(path)
     source = open_plugin_source(path)
@@ -451,12 +453,7 @@ def load_plugin(path: Path, host=None) -> tuple[PluginManifest, Any, PluginRoot,
         owner = shared._host if isinstance(shared, ScopedPluginHost) else shared
         if isinstance(shared, PluginHost):
             shared.set_manifest_permissions(manifest.plugin_id, manifest.permissions)
-            shared.set_manifest_provides(
-                manifest.plugin_id,
-                manifest.formats,
-                manifest.sidebar,
-                manifest.config_dialog,
-            )
+            shared.set_manifest_provides(manifest.plugin_id, manifest.formats)
         if isinstance(shared, ScopedPluginHost):
             scoped = shared
         elif hasattr(shared, "scoped"):
@@ -495,7 +492,7 @@ def load_plugin(path: Path, host=None) -> tuple[PluginManifest, Any, PluginRoot,
             raise
         formats = list(manifest.formats)
         has_setup = callable(getattr(instance, "setup", None))
-        if not formats and not manifest.sidebar and not has_setup:
+        if not formats and not manifest.permissions.get("sidebar") and not has_setup:
             if isinstance(owner, PluginHost):
                 owner.abort_load(manifest.plugin_id)
             raise ValueError(get_log_text("plugin_no_formats", plugin_id=manifest.plugin_id))

@@ -6,8 +6,8 @@ import pytest
 from ez_co.plugins.host import PluginHost, PluginRegistrationDenied
 
 
-def test_register_config_dialog_requires_declaration():
-    """config_dialog が無くても設定ダイアログの登録が通る。"""
+def test_register_config_dialog_requires_permission():
+    """custom_config_dialog が無くても設定ダイアログの登録が通る。"""
     host = PluginHost()
     host.enter_phase("com.example.x", "setup")
     with pytest.raises(PluginRegistrationDenied):
@@ -18,7 +18,7 @@ def test_register_config_dialog_requires_declaration():
 def test_register_config_dialog_rejects_non_callable():
     """callback が None でも ValueError にならない。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", config_dialog=True)
+    host.set_manifest_permissions("com.example.x", {"custom_config_dialog": True})
     host.enter_phase("com.example.x", "setup")
     with pytest.raises(ValueError):
         host.scoped("com.example.x").register_config_dialog(None)
@@ -27,7 +27,7 @@ def test_register_config_dialog_rejects_non_callable():
 def test_open_config_dialog_logs_failure_and_stays_registered():
     """callback の例外が外へ出て、差し替えが外れる。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", config_dialog=True)
+    host.set_manifest_permissions("com.example.x", {"custom_config_dialog": True})
     host.enter_phase("com.example.x", "setup")
 
     def fail(parent):
@@ -46,7 +46,7 @@ def test_open_config_dialog_logs_failure_and_stays_registered():
 def test_clear_plugin_drops_config_dialog():
     """clear_plugin のあと設定ダイアログが残る。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", config_dialog=True)
+    host.set_manifest_permissions("com.example.x", {"custom_config_dialog": True})
     host.enter_phase("com.example.x", "setup")
     host.scoped("com.example.x").register_config_dialog(lambda parent: None)
     host.clear_plugin("com.example.x")

@@ -1,6 +1,6 @@
 # Error Register Probe
 
-確認用です。マニフェストに `sidebar` も `permissions.filter` も書かず、`setup()` から `register_sidebar` を呼びます。本番では使いません。
+確認用です。マニフェストに `permissions.sidebar` も `permissions.filter` も書かず、`setup()` から `register_sidebar` を呼びます。本番では使いません。
 
 | 項目 | 値 |
 | --- | --- |

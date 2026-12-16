@@ -25,7 +25,7 @@ def test_refresh_language_does_not_rerun_setup_or_add_listeners(tmp_path, dir_pl
         plugin_id="com.example.lang",
         folder_name="lang",
         setup_counter=counter,
-        manifest_extra={"sidebar": True},
+        manifest_extra={"permissions": {"sidebar": True}},
     )
     (root / "src" / "plugin.py").write_text(
         "COUNTER = r'''%s'''\n"
@@ -133,7 +133,7 @@ def test_language_changed_cannot_register(tmp_path, dir_plugin):
         tmp_path,
         plugin_id="com.example.deny",
         folder_name="deny",
-        manifest_extra={"sidebar": True},
+        manifest_extra={"permissions": {"sidebar": True}},
     )
     (root / "src" / "plugin.py").write_text(
         "class ProbePlugin:\n"

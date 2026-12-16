@@ -23,7 +23,7 @@ def test_setup_exception_after_sidebar_clears_ui_keeps_schema(tmp_path, dir_plug
         tmp_path,
         plugin_id="com.example.roll",
         folder_name="roll",
-        manifest_extra={"sidebar": True},
+        manifest_extra={"permissions": {"sidebar": True}},
     )
     (root / "src" / "plugin.py").write_text(
         "class ProbePlugin:\n"

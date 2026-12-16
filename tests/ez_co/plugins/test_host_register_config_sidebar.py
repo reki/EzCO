@@ -48,7 +48,7 @@ class _MemoryDb:
 
 
 def _host(reloads=None):
-    """サイドバー宣言済みで setup 中のホストとスコープを返す。
+    """sidebar 権限付きで setup 中のホストとスコープを返す。
 
     Args:
         reloads: 再読み込みのたびにページを足すリスト。無ければ再読み込みは結ばない。
@@ -61,7 +61,7 @@ def _host(reloads=None):
     if reloads is not None:
         kwargs["reload_current"] = lambda page: reloads.append(page) or True
     host.bind(**kwargs)
-    host.set_manifest_provides("com.example.x", sidebar=True)
+    host.set_manifest_permissions("com.example.x", {"sidebar": True})
     host.enter_phase("com.example.x", "setup")
     return host, host.scoped("com.example.x")
 
@@ -78,8 +78,8 @@ def test_register_config_sidebar_accepts_declared_flag():
     assert isinstance(rows[0].widget, PluginConfigForm)
 
 
-def test_register_config_sidebar_requires_manifest_flag():
-    """sidebar 未宣言でも register_config_sidebar が権限不足で拒否されない。"""
+def test_register_config_sidebar_requires_permission():
+    """sidebar 権限が無くても register_config_sidebar が拒否されない。"""
     host = PluginHost()
     host.enter_phase("com.example.ui", "setup")
     scoped = host.scoped("com.example.ui")

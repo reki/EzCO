@@ -44,13 +44,13 @@
 | 役割 | マニフェスト | コード |
 | --- | --- | --- |
 | ファイル読み込み | `formats` | `get_file_count` / `list_entries` / `read_entry` |
-| サイドバー | `sidebar: true` | `setup()` で `register_sidebar` または `register_config_sidebar` |
+| サイドバー | `permissions.sidebar: true` | `setup()` で `register_sidebar` または `register_config_sidebar` |
 | 表示フィルター | `permissions.filter: true` | `setup()` で `register_filter`。有効化はフィルターメニュー |
-| 設定ダイアログ | `config_dialog: true` | `setup()` で `register_config_dialog`。設定ボタンがその画面を開く |
+| 設定ダイアログ | `permissions.custom_config_dialog: true` | `setup()` で `register_config_dialog`。設定ボタンがその画面を開く |
 | 一覧フィルタ | `permissions.file_list: true` | `setup()` で `register_file_filter`。フォルダ走査・書庫展開・単一ファイルの一覧につき1回 |
 | 設定項目 | なし | `load()` で `register_config` / `register_config_json` |
 
-`formats` も `sidebar` も無く `setup()` も無いと読み込み失敗。フィルターだけなら `permissions.filter` と `setup()` で足りる。
+`formats` も `permissions.sidebar` も無く `setup()` も無いと読み込み失敗。フィルターだけなら `permissions.filter` と `setup()` で足りる。
 
 `src/` が import ルートです。同じパッケージ内の `from mark import mark_image` は許可されます。`import ez_co` の禁止は本体との結合事故を防ぐためであり、サンドボックスではありません。プラグインはアプリと同じ権限で動きます。中身は検査しません。悪意のあるコードや欠陥による損害について、EzCo の開発者は責任を負いません。責任は配布者と、それを導入した使用者にあります。利用者向けの注意は [plugins/README.md](../plugins/README.md) です。
 
@@ -122,7 +122,7 @@ my_plugin.zip  または  my_plugin/
 
 ## 4. `manifest.json`
 
-ホストが最初に読むメタデータです。JSON オブジェクトであること。
+ホストが最初に読むメタデータです。JSON オブジェクトであること。ルートはプラグインそのものの情報です。id、名前、版、API 版、入口、説明、作者、担当する形式。機能のオンオフはルートへ書きません。特別な機能は `permissions` です。ルートに残った `config_dialog` は読み飛ばし、権限にはなりません。
 
 ### フィールド
 
@@ -137,18 +137,18 @@ my_plugin.zip  または  my_plugin/
 | `author` | `string` | いいえ | 作者 |
 | `permissions` | `object` | いいえ | マニフェスト権限。本体だけが読む。詳細は下 |
 | `formats` | `array` | いいえ | 担当形式。これが正。`[[".zip", "archive"]]` または `{ext, kind}`。`ext` は string または配列。`extension` / `type` は読まない |
-| `sidebar` | `bool` | いいえ | サイドバーを使う宣言。widget や ID は書かない。実体は `register_sidebar` または `register_config_sidebar` |
-| `config_dialog` | `bool` | いいえ | 設定ダイアログを差し替える宣言。権限ではない。実体は `register_config_dialog` |
 
 ### マニフェスト権限
 
-`permissions` は本体がロード前に読む力です。OS のサンドボックスではありません。未知キーは無視。値は JSON の `true` / `false` のみ（文字列 `"false"` や `1` は読み込み失敗）。`register_sidebar` / `register_filter` の引数では渡せません。
+`permissions` は本体がロード前に読む、特別な機能の使用です。OS のサンドボックスではありません。未知キーは無視。値は JSON の `true` / `false` のみ（文字列 `"false"` や `1` は読み込み失敗）。`register_sidebar` / `register_filter` の引数では渡せません。
 
 | キー | ないと | あると |
 | --- | --- | --- |
 | `filter` | `register_filter` は読み込み失敗 | 表示フィルターを台帳へ載せられる。登録しただけでは動かない。ユーザーがフィルターメニューで有効化した ID だけが pipe に入る |
 | `file_list` | `register_file_filter` は読み込み失敗 | 読み込み一覧を1回で削れる。登録が無いプラグインは呼ばない |
 | `inactive_callback` | サイドバーを登録したプラグインは、ドックが全部非表示のとき `current_changed` を受け取らない | 非表示でも届く。拡張子だけのプラグインは書かない |
+| `sidebar` | `register_sidebar` / `register_config_sidebar` / `required_setting_sidebar` は読み込み失敗 | サイドバーを出せる。widget や ID は書かない |
+| `custom_config_dialog` | `register_config_dialog` は読み込み失敗 | 本体の設定ダイアログを差し替えられる。設定ボタンがその画面を開く |
 
 ### `entry` の解釈
 
@@ -184,7 +184,9 @@ pkg.mod:MyLoader      →  src/pkg/mod.py の MyLoader
   "api_version": 1,
   "entry": "plugin:TextImagePlugin",
   "formats": [[[".txt", ".log"], "archive"]],
-  "sidebar": true
+  "permissions": {
+    "sidebar": true
+  }
 }
 ```
 
@@ -210,7 +212,7 @@ pkg.mod:MyLoader      →  src/pkg/mod.py の MyLoader
 | `entry` が `モジュール:クラス` でない | 読み込み失敗 |
 | `src/` に entry モジュールが無い | 読み込み失敗 |
 | 指定クラスがモジュールに無い | 読み込み失敗 |
-| 対応形式もサイドバーも `setup` も無い | 読み込み失敗 |
+| 対応形式も `permissions.sidebar` も `setup` も無い | 読み込み失敗 |
 | `permissions` の既知キーが JSON bool でない | 読み込み失敗 |
 
 ---
@@ -240,7 +242,7 @@ class FileLoader:
 | --- | --- |
 | `root` | プラグイン ZIP 内のファイル。`read_bytes` / `exists` |
 | `get_text` | 文言。`get_text("plugin.watermark")` |
-| `host` | 登録・設定・状態参照。`register_config` / `register_config_json` は `load` 以降。`register_sidebar` / `register_config_sidebar` / `required_setting_sidebar`（`sidebar: true` のときだけ） / `register_action` / `register_filter`（`permissions.filter` のときだけ） / `register_config_dialog`（`config_dialog: true` のときだけ） / `register_file_filter`（`permissions.file_list` のときだけ）は `setup` |
+| `host` | 登録・設定・状態参照。`register_config` / `register_config_json` は `load` 以降。`register_sidebar` / `register_config_sidebar` / `required_setting_sidebar`（`permissions.sidebar` のときだけ） / `register_action` / `register_filter`（`permissions.filter` のときだけ） / `register_config_dialog`（`permissions.custom_config_dialog` のときだけ） / `register_file_filter`（`permissions.file_list` のときだけ）は `setup` |
 
 担当形式は `manifest.json` の `formats` が正です。本体がロード時に読みます。
 
@@ -344,15 +346,15 @@ class _Entry:
 
 登録（`load` または `setup`）:
 
-- `host.register_sidebar(sidebar_id, title, widget_or_layout, aliases=None)` — `QWidget` または `QLayout`。ドック化は本体。開閉アクションも自動登録され、ショートカット／ジェスチャーに出せる。メニューは `{title}`、ショートカット／ジェスチャーの表示名は `{title}サイドバー表示/非表示`。`aliases` は旧アクション ID など。権限はここへ渡さない。`manifest.sidebar` が `true` のときだけ。未宣言は `PluginRegistrationDenied`。プラグインは使わず、設定画面は「失敗: 権限がない登録がありました」
-- `host.required_setting_sidebar()` — 登録済み config からフォーム `QWidget` を返す。`setup` のみ。`sidebar: true` 必須。0 件なら例外。config があるだけでは自動登録しない。自前レイアウトへ埋め込むとき用。言語変更時はウィジェットの `refresh_labels()` を `language_changed` から呼ぶ
+- `host.register_sidebar(sidebar_id, title, widget_or_layout, aliases=None)` — `QWidget` または `QLayout`。ドック化は本体。開閉アクションも自動登録され、ショートカット／ジェスチャーに出せる。メニューは `{title}`、ショートカット／ジェスチャーの表示名は `{title}サイドバー表示/非表示`。`aliases` は旧アクション ID など。権限はここへ渡さない。`permissions.sidebar` が `true` のときだけ。無いときは `PluginRegistrationDenied`。プラグインは使わず、設定画面は「失敗: 権限がない登録がありました」
+- `host.required_setting_sidebar()` — 登録済み config からフォーム `QWidget` を返す。`setup` のみ。`permissions.sidebar` が必須。0 件なら例外。config があるだけでは自動登録しない。自前レイアウトへ埋め込むとき用。言語変更時はウィジェットの `refresh_labels()` を `language_changed` から呼ぶ
 - `host.register_config_sidebar(sidebar_id, title, aliases=None)` — 上のフォームを作って `register_sidebar` する。`setup` のみ
 - `host.unregister_sidebar(sidebar_id)` — 有効中に1件外す。無効化は `clear_plugin`
 - `host.register_action(action_id, label, callback, aliases=None, add_menu=False)` — 独自アクション。ショートカット／ジェスチャーから呼ばれる。`add_menu=True` のときだけ機能／拡張のプラグインメニューへ出す。`False` でもショートカットとジェスチャーの候補には出る。bool 以外は `ValueError`
 - `host.unregister_action(action_id)` — 有効中に1件外す。無効化は `clear_plugin`
 - `host.register_filter(filter_id, title, process)` — 表示画像の加工。`permissions.filter` が `true` のときだけ。無ければ `PluginRegistrationDenied`。プラグインは使わず、設定画面は「失敗: 権限がない登録がありました」。公開 ID は `plugin:{plugin_id}:{filter_id}`。`setup()` で複数回呼んでよい（`filter_id` が違えば別レコード）。同じ `filter_id` の再登録は上書き。値は既存の `register_config`（フィルター専用の config API は無い）。v1 の `process(image, context)` は同期・短時間向け。`context` は path / page / size。Host は入らない。登録しただけでは呼ばない。本体の pipe に載り、かつ台帳にあるときだけ
 - `host.unregister_filter(filter_id)` — 有効中に台帳からその1件を消す。pipe は触らない（ユーザーの ON 記憶を残す）。無効化は `clear_plugin`
-- `host.register_config_dialog(callback)` — 設定ダイアログの差し替え。`config_dialog: true` のときだけ。`setup` のみ。未宣言は `PluginRegistrationDenied`。`callback(parent)` は設定ボタンか行クリックの GUI スレッドで呼ばれる。プラグインが `QDialog` を作る。適用、キャンセル、初期化はプラグイン側。保存は `set_config` / `reset_config`。登録があると、見えている項目の有無に関係なく設定ボタンと行クリックはこの callback を開く。汎用ダイアログと「非表示データを削除」にはしない。callback が失敗しても汎用ダイアログには戻さない。無効化は `clear_plugin`。teardown では外さない
+- `host.register_config_dialog(callback)` — 設定ダイアログの差し替え。`permissions.custom_config_dialog` が `true` のときだけ。`setup` のみ。無いときは `PluginRegistrationDenied`。`callback(parent)` は設定ボタンか行クリックの GUI スレッドで呼ばれる。プラグインが `QDialog` を作る。適用、キャンセル、初期化はプラグイン側。保存は `set_config` / `reset_config`。登録があると、見えている項目の有無に関係なく設定ボタンと行クリックはこの callback を開く。汎用ダイアログと「非表示データを削除」にはしない。callback が失敗しても汎用ダイアログには戻さない。無効化は `clear_plugin`。teardown では外さない
 - `host.register_file_filter(callback)` — 読み込み一覧を削る。`permissions.file_list` が `true` のときだけ。`setup` のみ。無ければ `PluginRegistrationDenied`。`callback(entries) -> list` はフォルダ走査、書庫展開、単一ファイルの一覧につき1回。1ファイルごとには呼ばない。各要素は渡したオブジェクトそのもの。`kind` は `file` か `archive`。`path` はファイルまたは書庫のパス。`name` は末尾の名前。`entry` は書庫内パス（通常ファイルは空）。`root` は EzCo が開いたフォルダまたはファイルだけ。中の書庫は `root` にしない。ウィジェットは触らない。走査スレッドから呼ぶことがある。一覧1回分の設定は呼び出しの前に取る。複数は登録順に、直前の結果を次へ渡す。後のフィルタは、すでに落ちた要素を戻せない。戻した要素は入力と同じオブジェクトだけを認め、入力順を保つ。知らない要素、重複、並び替えはログして無視する。list でないときと例外のときは、そのフィルタを飛ばして直前の一覧を保ち、プラグイン名をログする。入力一覧は書き換えさせない。0件は正常で、元の一覧には戻さない。新しい空一覧の通知は足さない。書庫のエントリキャッシュはフィルタ前の名前のまま。登録済みフィルタが無いときは、パス情報を作らずプラグインも呼ばない。無効化は `clear_plugin`。teardown では外さない。正規表現の実行時間制限は無い。危険なパターンで止まることがある
 - `host.load_ui(bytes_or_path)` — Designer の `.ui` を `QUiLoader` で読む。引数は bytes または OS パス。意味は変えない
 - `host.register_config_json(name)` — `resources/config/` からの相対ファイル名。`load` で明示。自動では読まない。bytes / list は受け取らない。中身はフィールド配列。キーは `register_config` と同じ。未知キーはエラー。`choices` にクラス名、`enum` / `enum_type` はエラー（Enum はコードの `register_config` だけ）。表示文字列は `{key}` テンプレートのまま台帳へ載せる。途中失敗は `load` 例外 → `abort_load`（そのプラグインのスキーマごと消える）
@@ -374,7 +376,7 @@ class _Entry:
 - `host.delete_config(key)`
 - `host.reset_config(key)` — 保存済みoverrideを削除し、スキーマdefaultをeffective valueとして `"config_changed"` と設定変更後通知を送る
 
-`config_dialog: true` で `register_config_dialog` したプラグインは、見えている項目の有無に関係なく「設定」とその行クリックでプラグインの画面を開きます。汎用ダイアログと「非表示データを削除」にはしません。それ以外で、プラグイン設定の一覧に見えている項目がある行は「設定」ボタンが出ます。そこでパネルを開き OK / 適用すると、本体ダイアログの OK を待たずに DB へ保存して通知します。見えている項目が無く、`hidden` または `map` だけなら、そのボタンは「非表示データを削除」になり、確認のあと今のプロファイルの対象を既定へ戻します。ダイアログは開かず、行クリックでも開きません。見えている項目があるダイアログでは、初期化の横から同じ削除ができます。初期化は見えている項目に加え、hidden と map も既定へ戻します。ダイアログで初期化したあとキャンセルすると、その非表示データは開いたときの値へ戻ります。項目が無ければハイフンのままです。ボタンは保存行ではなくスキーマで決まります。初期化は保存済みoverrideを削除してスキーマの default に戻すため、`required=True` で空のdefaultでも成立します。`sync=True` の数値は設定ダイアログだけで、500ms のアイドル後に保存します。`reload=True` ならそのとき現在画像を開き直します（ダイアログでは `sync` と併用）。キャンセルはそのプレビューも戻します。`register_config_sidebar` が作るサイドバーは見えている項目を即時保存します。`hidden` と `map` は出しません（数値は 500ms debounce。`sync` は見ない）。required の空は保存せず、ウィジェットは保存値へ戻します。`reload=True` だけサイドバーでも `reload_current()` します（保存できたキーだけ。リセット後は1回）。更新ボタンは無く、リセットは確認ダイアログ付きです。ユーザーマニュアルの [プラグインリファレンス（コンフィグ）](../resources/UserManual/files/plugin-reference.html#plugin-config) に、スキーマ・保存場所・ダイアログとサイドバーの扱いをまとめています。
+`permissions.custom_config_dialog` を付けて `register_config_dialog` したプラグインは、見えている項目の有無に関係なく「設定」とその行クリックでプラグインの画面を開きます。汎用ダイアログと「非表示データを削除」にはしません。それ以外で、プラグイン設定の一覧に見えている項目がある行は「設定」ボタンが出ます。そこでパネルを開き OK / 適用すると、本体ダイアログの OK を待たずに DB へ保存して通知します。見えている項目が無く、`hidden` または `map` だけなら、そのボタンは「非表示データを削除」になり、確認のあと今のプロファイルの対象を既定へ戻します。ダイアログは開かず、行クリックでも開きません。見えている項目があるダイアログでは、初期化の横から同じ削除ができます。初期化は見えている項目に加え、hidden と map も既定へ戻します。ダイアログで初期化したあとキャンセルすると、その非表示データは開いたときの値へ戻ります。項目が無ければハイフンのままです。ボタンは保存行ではなくスキーマで決まります。初期化は保存済みoverrideを削除してスキーマの default に戻すため、`required=True` で空のdefaultでも成立します。`sync=True` の数値は設定ダイアログだけで、500ms のアイドル後に保存します。`reload=True` ならそのとき現在画像を開き直します（ダイアログでは `sync` と併用）。キャンセルはそのプレビューも戻します。`register_config_sidebar` が作るサイドバーは見えている項目を即時保存します。`hidden` と `map` は出しません（数値は 500ms debounce。`sync` は見ない）。required の空は保存せず、ウィジェットは保存値へ戻します。`reload=True` だけサイドバーでも `reload_current()` します（保存できたキーだけ。リセット後は1回）。更新ボタンは無く、リセットは確認ダイアログ付きです。ユーザーマニュアルの [プラグインリファレンス（コンフィグ）](../resources/UserManual/files/plugin-reference.html#plugin-config) に、スキーマ・保存場所・ダイアログとサイドバーの扱いをまとめています。
 
 `load(root, get_text, host)` は必須です。UI の再接続用に任意の `setup()` / `teardown()` を実装できます。`setup()` は有効化のとき1回だけです。アプリ言語の変更では呼びません。`load` 失敗は UI 台帳と設定スキーマをそのプラグイン分だけ捨てます。`setup` 失敗は `teardown` を試してから `clear_plugin` します（スキーマは残す）。無効化すると本体の `clear_plugin` がサイドバー・登録アクション・`on` の listener・そのプラグインの FilterRecord・設定ダイアログ・一覧フィルタを台帳から外します。**pipe の ID は残します**（次回 ON・次回起動で復元するため）。`off` / `unregister_*` は有効中に1件だけ外すとき用で、無効化の teardown には書かないでください。teardown に失敗理由は渡しません。所有物はフィールドの有無で止めてください。プラグイン設定の ON/OFF と、フィルターメニューの有効は別です。
 
@@ -574,7 +576,7 @@ self.host.reload_open_tabs()
 register_config_dialog(callback) -> None
 ```
 
-設定ダイアログを差し替える。`manifest.config_dialog` が `true` でない、または `callback` が呼べないときは読み込み失敗。`callback(parent)` は設定ボタンか行クリックの GUI スレッドで呼ばれる。プラグインがダイアログを作り、保存は `set_config` / `reset_config`。登録後は汎用ダイアログを開かない。失敗しても汎用ダイアログには戻さない。無効化は `clear_plugin`。
+設定ダイアログを差し替える。`permissions.custom_config_dialog` が `true` でない、または `callback` が呼べないときは読み込み失敗。`callback(parent)` は設定ボタンか行クリックの GUI スレッドで呼ばれる。プラグインがダイアログを作り、保存は `set_config` / `reset_config`。登録後は汎用ダイアログを開かない。失敗しても汎用ダイアログには戻さない。無効化は `clear_plugin`。
 
 ```python
 self.host.register_config_dialog(self._open_dialog)

@@ -74,7 +74,6 @@ def _form(reloads=None, **fields):
     if reloads is not None:
         kwargs["reload_current"] = lambda page: reloads.append(page) or True
     host.bind(**kwargs)
-    host.set_manifest_provides("com.example.x", sidebar=True)
     host.enter_phase("com.example.x", "setup")
     scoped = host.scoped("com.example.x")
     for key, spec in fields.items():

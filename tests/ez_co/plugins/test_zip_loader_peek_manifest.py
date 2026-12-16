@@ -23,6 +23,21 @@ def test_peek_manifest_from_directory():
     assert info["sidebar"] is False
 
 
+def test_peek_manifest_sidebar_comes_from_permission(tmp_path, dir_plugin):
+    """permissions.sidebar もルートの sidebar も peek の真にならない。"""
+    root = dir_plugin(
+        tmp_path,
+        plugin_id="com.example.peekside",
+        folder_name="peekside",
+        manifest_extra={"sidebar": True, "permissions": {"sidebar": True}},
+    )
+    assert peek_manifest(root)["sidebar"] is True
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest.pop("permissions", None)
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    assert peek_manifest(root)["sidebar"] is True
+
+
 def test_peek_manifest_from_zip():
     """ZIP の id と name が読めない。"""
     info = peek_manifest(FIXTURE_ZIP)

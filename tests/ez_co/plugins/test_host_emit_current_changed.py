@@ -106,7 +106,6 @@ def test_format_plugin_with_hidden_sidebar_is_gated():
     host.set_manifest_provides(
         "hybrid.plugin",
         [FormatSpec(".txt", FileKind.ARCHIVE)],
-        sidebar=True,
     )
     _add_sidebar(host, "hybrid.plugin")
     host.bind(parent=None, sidebar_visible=lambda pid: False)

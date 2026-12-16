@@ -54,7 +54,6 @@ def _form():
     """
     host = PluginHost()
     host.bind(parent=None, db_manager=_MemoryDb())
-    host.set_manifest_provides("com.example.x", sidebar=True)
     host.enter_phase("com.example.x", "setup")
     scoped = host.scoped("com.example.x")
     scoped.register_config("flag", "bool", True)

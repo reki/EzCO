@@ -1,6 +1,6 @@
 # Error Register Probe
 
-Test plugin. Calls `register_sidebar` from `setup()` with neither `sidebar` nor `permissions.filter` in the manifest. Not for production.
+Test plugin. Calls `register_sidebar` from `setup()` with neither `permissions.sidebar` nor `permissions.filter` in the manifest. Not for production.
 
 | Field | Value |
 | --- | --- |

@@ -11,7 +11,13 @@ from ez_co.plugins.api import FormatSpec, normalize_formats
 # 権限が空のときの読み取り専用 dict。
 _EMPTY_PERMISSIONS: Mapping[str, bool] = MappingProxyType({})
 # マニフェストで受け付ける権限名。
-KNOWN_PERMISSIONS = frozenset({"inactive_callback", "filter", "file_list"})
+KNOWN_PERMISSIONS = frozenset({
+    "inactive_callback",
+    "filter",
+    "file_list",
+    "sidebar",
+    "custom_config_dialog",
+})
 # 既知の権限名。公開定数と同じ集合。
 _KNOWN_PERMISSIONS = KNOWN_PERMISSIONS
 
@@ -29,8 +35,6 @@ class PluginManifest:
     author: str = ""
     permissions: Mapping[str, bool] = field(default=_EMPTY_PERMISSIONS, hash=False)
     formats: tuple[FormatSpec, ...] = ()
-    sidebar: bool = False
-    config_dialog: bool = False
 
     @property
     def name(self) -> str:
@@ -105,6 +109,30 @@ def parse_permissions(raw: Any) -> Mapping[str, bool]:
     return MappingProxyType(granted)
 
 
+def with_root_sidebar(permissions: Mapping[str, bool], raw_sidebar: Any) -> Mapping[str, bool]:
+    """ルートの sidebar が true で、権限に sidebar が無いときだけ sidebar を足す。
+
+    Args:
+        permissions: 既に読んだ権限。
+        raw_sidebar: ルートの sidebar。キーが無いときは None。
+
+    Returns:
+        sidebar を足した読み取り専用の権限。足さないときは引数のまま。
+
+    Raises:
+        ValueError: sidebar があるのに bool でないとき。
+    """
+    if raw_sidebar is None:
+        return permissions
+    if not isinstance(raw_sidebar, bool):
+        raise ValueError("manifest.sidebar must be a bool")
+    if not raw_sidebar or "sidebar" in permissions:
+        return permissions
+    granted = dict(permissions)
+    granted["sidebar"] = True
+    return MappingProxyType(granted)
+
+
 def parse_formats(raw: Any) -> tuple[FormatSpec, ...]:
     """本体が読む担当形式を返し、解釈できない要素だけなら失敗する。
 
@@ -125,46 +153,6 @@ def parse_formats(raw: Any) -> tuple[FormatSpec, ...]:
     if raw and not specs:
         raise ValueError("manifest.formats has no valid entries")
     return specs
-
-
-def parse_sidebar(raw: Any) -> bool:
-    """sidebar 宣言を bool として読む。
-
-    Args:
-        raw: 宣言値。None なら False。
-
-    Returns:
-        宣言された bool。
-
-    Raises:
-        ValueError: bool でないとき。
-    """
-    if raw is None:
-        return False
-    if not isinstance(raw, bool):
-        raise ValueError("manifest.sidebar must be a bool")
-    return raw
-
-
-
-def parse_config_dialog(raw: Any) -> bool:
-    """config_dialog 宣言を bool として読む。
-
-    Args:
-        raw: 宣言値。None なら False。
-
-    Returns:
-        宣言された bool。
-
-    Raises:
-        ValueError: bool でないとき。
-    """
-    if raw is None:
-        return False
-    if not isinstance(raw, bool):
-        raise ValueError("manifest.config_dialog must be a bool")
-    return raw
-
 
 
 def manifest_text_source(raw: Any, field: str) -> str | tuple[tuple[str, str], ...]:
@@ -269,8 +257,6 @@ def parse_manifest(data: Any) -> PluginManifest:
         entry=entry,
         description_source=manifest_text_source(data.get("description"), "description"),
         author=str(data.get("author") or ""),
-        permissions=parse_permissions(data.get("permissions")),
+        permissions=with_root_sidebar(parse_permissions(data.get("permissions")), data.get("sidebar")),
         formats=parse_formats(data.get("formats")),
-        sidebar=parse_sidebar(data.get("sidebar")),
-        config_dialog=parse_config_dialog(data.get("config_dialog")),
     )

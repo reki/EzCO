@@ -64,7 +64,7 @@ def _host():
         ホストと、差し替えが受けた親。
     """
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", config_dialog=True)
+    host.set_manifest_permissions("com.example.x", {"custom_config_dialog": True})
     host.enter_phase("com.example.x", "setup")
     parents = []
     host.scoped("com.example.x").register_config("rules", "map", default={"rules": []}, hidden=True)

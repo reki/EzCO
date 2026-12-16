@@ -7,7 +7,7 @@ from ez_co.plugins.host import PluginHost, make_plugin_action_id, make_sidebar_a
 def test_clear_plugin_drops_listeners_sidebars_actions_without_off():
     """clear_plugin のあとサイドバー、アクション、listener が残る。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.x", sidebar=True)
+    host.set_manifest_permissions("com.example.x", {"sidebar": True})
     scoped = host.scoped("com.example.x")
     got = []
     scoped.on("config_changed", lambda payload: got.append(payload))

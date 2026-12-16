@@ -50,7 +50,6 @@ def test_sidebar_saves_numeric_without_sync(qtbot):
     """sync が無い整数を、サイドバーがアイドル後も保存しない、または直後に保存する。"""
     host = PluginHost()
     host.bind(parent=None, db_manager=_MemoryDb())
-    host.set_manifest_provides("com.example.x", sidebar=True)
     host.enter_phase("com.example.x", "setup")
     scoped = host.scoped("com.example.x")
     scoped.register_config("count", "int", 1, sync=False)
@@ -65,7 +64,6 @@ def test_sidebar_saves_bool_without_sync():
     """sync が無い bool を、サイドバーが変更直後に保存しない。"""
     host = PluginHost()
     host.bind(parent=None, db_manager=_MemoryDb())
-    host.set_manifest_provides("com.example.x", sidebar=True)
     host.enter_phase("com.example.x", "setup")
     scoped = host.scoped("com.example.x")
     scoped.register_config("flag", "bool", True, sync=False)

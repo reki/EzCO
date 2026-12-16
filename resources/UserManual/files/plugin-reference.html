@@ -136,7 +136,7 @@
                                 </tr>
                                 <tr>
                                     <td>サイドバー</td>
-                                    <td><code>sidebar: true</code>（widget や ID は書かない）</td>
+                                    <td><a href="#permissions"><code>permissions.sidebar: true</code></a>（widget や ID は書かない）</td>
                                     <td><code>setup()</code> で <a href="#register-sidebar"><code>register_sidebar</code></a> または <a href="#register-config-sidebar"><code>register_config_sidebar</code></a></td>
                                 </tr>
                                 <tr>
@@ -146,7 +146,7 @@
                                 </tr>
                                 <tr>
                                     <td>設定ダイアログ</td>
-                                    <td><code>config_dialog: true</code>（権限ではない）</td>
+                                    <td><a href="#permissions"><code>permissions.custom_config_dialog: true</code></a></td>
                                     <td><code>setup()</code> で <a href="#register-config-dialog"><code>register_config_dialog</code></a>。設定ボタンがその画面を開く</td>
                                 </tr>
                                 <tr>
@@ -267,18 +267,6 @@
   "formats": [[[".txt", ".log"], "archive"]]
 }</pre>
                         </div>
-                        <div class="api-field">
-                            <div class="api-field-head">
-                                <span class="api-field-name">sidebar</span>
-                                <span class="api-field-meta">bool</span>
-                                <span class="api-field-meta">任意</span>
-                            </div>
-                            <p>サイドバーを使う宣言です。widget や ID は書きません。実体は <code>setup()</code> の <a href="#register-sidebar"><code>register_sidebar</code></a> または <a href="#register-config-sidebar"><code>register_config_sidebar</code></a> です。マニフェストに無ければ読み込み失敗です。プラグイン設定の状態は「失敗: 権限がない登録がありました」になります。</p>
-<pre class="api-example">{
-  "sidebar": true
-}</pre>
-                        </div>
-
                         <p class="api-caption">サンプル（画像ローダー）</p>
 <pre class="api-example">{
   "id": "com.example.png_loader",
@@ -299,7 +287,9 @@
   "entry": "plugin:MyPlugin",
   "description": "Shows info for the current folder.",
   "author": "Example",
-  "sidebar": true
+  "permissions": {
+    "sidebar": true
+  }
 }</pre>
                         <p class="api-caption">サンプル（非表示でも current_changed）</p>
 <pre class="api-example">{
@@ -310,8 +300,8 @@
   "entry": "plugin:MyPlugin",
   "description": "Shows info for the current folder.",
   "author": "Example",
-  "sidebar": true,
   "permissions": {
+    "sidebar": true,
     "inactive_callback": true
   }
 }</pre>
@@ -336,13 +326,15 @@
   "api_version": 1,
   "entry": "plugin:TextImagePlugin",
   "formats": [[[".txt", ".log"], "archive"]],
-  "sidebar": true
+  "permissions": {
+    "sidebar": true
+  }
 }</pre>
                     </section>
 
                     <section id="permissions" class="config-section">
                         <h3>マニフェスト権限</h3>
-                        <p><code>manifest.json</code> の <code>permissions</code> だけが正です。本体がロード前に読みます。<code>register_sidebar</code> や <code>register_filter</code> の引数では渡せません。OS のサンドボックスではありません。未知キーは無視します。値は JSON の <code>true</code> / <code>false</code> だけです（文字列 <code>"false"</code> や <code>1</code> は読み込み失敗）。</p>
+                        <p>ルートはプラグインそのものの情報です。特別な機能は <code>permissions</code> だけが正です。本体がロード前に読みます。<code>register_sidebar</code> や <code>register_filter</code> の引数では渡せません。ルートに残った <code>config_dialog</code> は読み飛ばし、権限にはなりません。OS のサンドボックスではありません。未知キーは無視します。値は JSON の <code>true</code> / <code>false</code> だけです（文字列 <code>"false"</code> や <code>1</code> は読み込み失敗）。</p>
                         <table>
                             <thead><tr><th>キー</th><th>ないと</th><th>あると</th></tr></thead>
                             <tbody>
@@ -360,6 +352,16 @@
                                     <td><code>inactive_callback</code></td>
                                     <td>サイドバーを登録したプラグインは、ドックが全部非表示のとき <code>current_changed</code> を受け取らない</td>
                                     <td>非表示でも <code>current_changed</code> が届く。拡張子だけのプラグインは書かない（もともと届く）</td>
+                                </tr>
+                                <tr>
+                                    <td><code>sidebar</code></td>
+                                    <td><a href="#register-sidebar"><code>register_sidebar</code></a> / <a href="#register-config-sidebar"><code>register_config_sidebar</code></a> / <a href="#required-setting-sidebar"><code>required_setting_sidebar</code></a> は読み込み失敗。プラグイン設定の状態は「失敗: 権限がない登録がありました」</td>
+                                    <td>サイドバーを出せる。widget や ID は書かない</td>
+                                </tr>
+                                <tr>
+                                    <td><code>custom_config_dialog</code></td>
+                                    <td><a href="#register-config-dialog"><code>register_config_dialog</code></a> は読み込み失敗。プラグイン設定の状態は「失敗: 権限がない登録がありました」</td>
+                                    <td>本体の設定ダイアログを差し替えられる。設定ボタンがその画面を開く</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -475,7 +477,7 @@ class _Entry:
                         <article id="setup-teardown" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>setup() / teardown()</code></div>
                             <div class="api-body">
-                                <p>任意。有効化で <code>setup</code>、無効化で <code>teardown</code> のあと本体の <code>clear_plugin</code> がサイドバー・アクション・listener・そのプラグインのフィルター台帳・設定ダイアログ・一覧フィルタを外します。pipe の ID は残します。設定スキーマは残ります。<code>setup</code> が例外なら <code>teardown</code> を試してから <code>clear_plugin</code> します。失敗理由は <code>teardown</code> に渡しません。<code>off</code> / <code>unregister_*</code> は無効化用に書かないでください。teardown は QThread や timer など所有物だけです。サイドバーなら先に <code>manifest.sidebar: true</code>。フィルターなら先に <code>permissions.filter: true</code>。設定ダイアログの差し替えなら先に <code>config_dialog: true</code>。一覧フィルタなら先に <code>permissions.file_list: true</code>。<code>setup</code> は有効化のとき1回です。アプリ言語の変更では呼びません。</p>
+                                <p>任意。有効化で <code>setup</code>、無効化で <code>teardown</code> のあと本体の <code>clear_plugin</code> がサイドバー・アクション・listener・そのプラグインのフィルター台帳・設定ダイアログ・一覧フィルタを外します。pipe の ID は残します。設定スキーマは残ります。<code>setup</code> が例外なら <code>teardown</code> を試してから <code>clear_plugin</code> します。失敗理由は <code>teardown</code> に渡しません。<code>off</code> / <code>unregister_*</code> は無効化用に書かないでください。teardown は QThread や timer など所有物だけです。サイドバーなら先に <code>permissions.sidebar: true</code>。フィルターなら先に <code>permissions.filter: true</code>。設定ダイアログの差し替えなら先に <code>permissions.custom_config_dialog: true</code>。一覧フィルタなら先に <code>permissions.file_list: true</code>。<code>setup</code> は有効化のとき1回です。アプリ言語の変更では呼びません。</p>
 <pre class="api-example">def setup(self):
     widget = self.host.load_ui(self.root.read_ui("sidebar.ui"))
     self.host.register_sidebar("info", "{title}", widget)
@@ -503,9 +505,9 @@ def teardown(self):
                             <thead><tr><th>API</th><th>先にマニフェストへ</th></tr></thead>
                             <tbody>
                                 <tr><td>ファイル読み込みのメソッド</td><td><code>formats</code></td></tr>
-                                <tr><td><code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code></td><td><code>sidebar: true</code></td></tr>
+                                <tr><td><code>register_sidebar</code> / <code>register_config_sidebar</code> / <code>required_setting_sidebar</code></td><td><code>permissions.sidebar: true</code></td></tr>
                                 <tr><td><code>register_filter</code></td><td><code>permissions.filter: true</code></td></tr>
-                                <tr><td><code>register_config_dialog</code></td><td><code>config_dialog: true</code></td></tr>
+                                <tr><td><code>register_config_dialog</code></td><td><code>permissions.custom_config_dialog: true</code></td></tr>
                                 <tr><td><code>register_file_filter</code></td><td><code>permissions.file_list: true</code></td></tr>
                             </tbody>
                         </table>
@@ -671,7 +673,7 @@ host.register_config(
                         <article id="register-config-dialog" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_dialog(callback) -&gt; None</code></div>
                             <div class="api-body">
-                                <p>設定ダイアログを差し替えます。先に <code>manifest.config_dialog: true</code> が必要です。権限ではありません。<code>setup()</code> のみ。未宣言、または <code>callback</code> が呼べなければ読み込み失敗です。<code>callback(parent)</code> は設定ボタンか行クリックの GUI スレッドで呼ばれます。プラグインが <code>QDialog</code> を作って開きます。適用、キャンセル、初期化はプラグイン側です。保存は <a href="#set-config"><code>set_config</code></a> / <a href="#reset-config"><code>reset_config</code></a> です。登録があると、見えている項目の有無に関係なく設定ボタンと行クリックはこの callback を開きます。汎用ダイアログと「非表示データを削除」にはしません。callback が失敗しても汎用ダイアログには戻しません。無効化は <code>clear_plugin</code> です。teardown では外しません。</p>
+                                <p>設定ダイアログを差し替えます。先に <code>permissions.custom_config_dialog: true</code> が必要です。<code>setup()</code> のみ。権限が無い、または <code>callback</code> が呼べなければ読み込み失敗です。<code>callback(parent)</code> は設定ボタンか行クリックの GUI スレッドで呼ばれます。プラグインが <code>QDialog</code> を作って開きます。適用、キャンセル、初期化はプラグイン側です。保存は <a href="#set-config"><code>set_config</code></a> / <a href="#reset-config"><code>reset_config</code></a> です。登録があると、見えている項目の有無に関係なく設定ボタンと行クリックはこの callback を開きます。汎用ダイアログと「非表示データを削除」にはしません。callback が失敗しても汎用ダイアログには戻しません。無効化は <code>clear_plugin</code> です。teardown では外しません。</p>
 <pre class="api-example">def setup(self):
     self.host.register_config_dialog(self._open_dialog)</pre>
                             </div>
@@ -690,7 +692,7 @@ host.register_config(
                         <article id="register-config-sidebar" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_config_sidebar(sidebar_id, title, aliases=None) -&gt; None</code></div>
                             <div class="api-body">
-                                <p><a href="#required-setting-sidebar"><code>required_setting_sidebar()</code></a> でフォームを作り、<a href="#register-sidebar"><code>register_sidebar</code></a> します。<code>setup()</code> のみ。先に <code>manifest.sidebar: true</code> と 1 件以上の config が必要です。config があるだけでは自動登録しません。生成サイドバーは見えている項目を即時保存します。<code>hidden</code> と <code>map</code> は出しません（数値は 500ms debounce。<code>sync</code> は見ません）。<code>reload=True</code> のキーを書いたあと host が <code>reload_current()</code> します。更新ボタンは無く、リセットは確認ダイアログ付きです。自前でページ位置を保って開き直すプラグインは <code>reload</code> を付けないでください。</p>
+                                <p><a href="#required-setting-sidebar"><code>required_setting_sidebar()</code></a> でフォームを作り、<a href="#register-sidebar"><code>register_sidebar</code></a> します。<code>setup()</code> のみ。先に <code>permissions.sidebar: true</code> と 1 件以上の config が必要です。config があるだけでは自動登録しません。生成サイドバーは見えている項目を即時保存します。<code>hidden</code> と <code>map</code> は出しません（数値は 500ms debounce。<code>sync</code> は見ません）。<code>reload=True</code> のキーを書いたあと host が <code>reload_current()</code> します。更新ボタンは無く、リセットは確認ダイアログ付きです。自前でページ位置を保って開き直すプラグインは <code>reload</code> を付けないでください。</p>
 <pre class="api-example">def setup(self):
     self.host.register_config_sidebar("text_image", "{title}")</pre>
                                 <p class="api-see">関連: <a href="#required-setting-sidebar"><code>required_setting_sidebar</code></a> / <a href="#register-sidebar"><code>register_sidebar</code></a></p>
@@ -721,7 +723,7 @@ host.register_filter("sharp", "{sharp}", _sharp)
                         <article id="register-sidebar" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.register_sidebar(sidebar_id, title, widget_or_layout, aliases=None) -&gt; None</code></div>
                             <div class="api-body">
-                                <p>先に <code>manifest.sidebar</code> を <code>true</code> にします（widget や ID はマニフェストに書かない）。そのうえで <code>setup()</code> から呼びます。マニフェストに無ければ読み込み失敗です。プラグイン設定の状態は「失敗: 権限がない登録がありました」。<code>QWidget</code> または <code>QLayout</code>。ドック化は本体。開閉アクション <code>plugin:{plugin_id}:sidebar:{sidebar_id}</code> を自動登録します。ドックの題名とサイドバーメニューは <code>title</code>、ショートカット／ジェスチャーの表示は本体が <code>{title}サイドバー表示/非表示</code> にします。<code>aliases</code> は旧ショートカット ID など。権限は引数では渡しません。</p>
+                                <p>先に <code>permissions.sidebar</code> を <code>true</code> にします（widget や ID はマニフェストに書かない）。そのうえで <code>setup()</code> から呼びます。権限が無ければ読み込み失敗です。プラグイン設定の状態は「失敗: 権限がない登録がありました」。<code>QWidget</code> または <code>QLayout</code>。ドック化は本体。開閉アクション <code>plugin:{plugin_id}:sidebar:{sidebar_id}</code> を自動登録します。ドックの題名とサイドバーメニューは <code>title</code>、ショートカット／ジェスチャーの表示は本体が <code>{title}サイドバー表示/非表示</code> にします。<code>aliases</code> は旧ショートカット ID など。権限は引数では渡しません。</p>
 <pre class="api-example">widget = QWidget()
 host.register_sidebar("info", "{title}", widget)
 # 公開 ID: plugin:com.example.sidebar:sidebar:info
@@ -752,7 +754,7 @@ host.register_sidebar(
                         <article id="required-setting-sidebar" class="api-member">
                             <div class="api-sig"><span class="api-kind">method</span><code>host.required_setting_sidebar() -&gt; QWidget</code></div>
                             <div class="api-body">
-                                <p>登録済み config から設定フォームを返します。<code>setup()</code> のみ。<code>manifest.sidebar: true</code> が必須です。0 件なら例外です。ドックへ載せるだけなら <a href="#register-config-sidebar"><code>register_config_sidebar</code></a> を使います。自前レイアウトへ埋め込むとき用です。言語変更時はウィジェットの <code>refresh_labels()</code> を <code>language_changed</code> から呼んでください。host がドックへ載せたフォームは、タイトル差し替えと同じタイミングでラベルも更新します。</p>
+                                <p>登録済み config から設定フォームを返します。<code>setup()</code> のみ。<code>permissions.sidebar: true</code> が必須です。0 件なら例外です。ドックへ載せるだけなら <a href="#register-config-sidebar"><code>register_config_sidebar</code></a> を使います。自前レイアウトへ埋め込むとき用です。言語変更時はウィジェットの <code>refresh_labels()</code> を <code>language_changed</code> から呼んでください。host がドックへ載せたフォームは、タイトル差し替えと同じタイミングでラベルも更新します。</p>
 <pre class="api-example">widget = self.host.required_setting_sidebar()
 layout.addWidget(widget)</pre>
                                 <p class="api-see">関連: <a href="#register-config-sidebar"><code>register_config_sidebar</code></a></p>
@@ -835,7 +837,7 @@ host.set_config("bookmarks", bookmarks)</pre>
                             <li><code>multiple=True</code> は JSON 配列です。<code>[]</code> は補完しません（0件を保存できます）。<code>required=True</code>（既定 False）は empty を保存しません。空 default は登録できます。空を表現できない型では <code>required</code> は実質追加制約になりません。</li>
                             <li><code>suffix</code> は数値入力の右に出す表示だけで、保存値には付きません。<code>description</code> があるときだけホバーします（ラベルへのフォールバックはありません）。</li>
                             <li><code>label</code> / <code>description</code> / <code>suffix</code> / choice の label は、文字列全体が <code>{key}</code> のときだけ表示時に訳します。<code>"A{title}B"</code> はそのままです。</li>
-                            <li><code>config_dialog: true</code> で <a href="#register-config-dialog"><code>register_config_dialog</code></a> したプラグインは、見えている項目の有無に関係なく、設定列と行クリックでプラグインの画面を開きます。汎用ダイアログと「非表示データを削除」にはしません。</li>
+                            <li><code>permissions.custom_config_dialog</code> を付けて <a href="#register-config-dialog"><code>register_config_dialog</code></a> したプラグインは、見えている項目の有無に関係なく、設定列と行クリックでプラグインの画面を開きます。汎用ダイアログと「非表示データを削除」にはしません。</li>
                             <li>見えている項目が1つでもあると、設定列から、またはライセンスと有効以外の行クリックでダイアログが開きます。削除対象（<code>hidden</code> または <code>map</code>）がスキーマにあれば、初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻します。キャンセルすると、その非表示データは開いたときの値へ戻ります。見えている項目が無く削除対象だけなら、設定ボタンがその削除になり、ダイアログも行クリックも開きません。項目が無ければ <code>-</code> です。ボタンは保存行ではなくスキーマで決まります。確認のあと、今のプロファイルの削除対象だけを既定へ戻します。この削除ボタンは見えている値を変えません。</li>
                         </ul>
 
@@ -861,7 +863,7 @@ host.set_config("bookmarks", bookmarks)</pre>
 
                         <h4>設定ダイアログ</h4>
                         <ul>
-                            <li><code>config_dialog</code> を登録したプラグインは、一覧の「設定」でプラグインの画面を開きます。それ以外で一覧の「設定」を開くと、見えている項目だけの小さなダイアログが出ます。<code>hidden</code> と <code>map</code> は並びません。削除対象があれば初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻し、キャンセルすると開いたときの値へ戻します。</li>
+                            <li>独自の設定画面を登録したプラグインは、一覧の「設定」でプラグインの画面を開きます。それ以外で一覧の「設定」を開くと、見えている項目だけの小さなダイアログが出ます。<code>hidden</code> と <code>map</code> は並びません。削除対象があれば初期化の横に「非表示データを削除」が出ます。初期化も hidden と map を既定へ戻し、キャンセルすると開いたときの値へ戻します。</li>
                             <li>そのダイアログの OK / 適用は、すぐ DB へ書きます。本体のプラグイン設定ダイアログの OK を待ちません。</li>
                             <li>初期化は見えている項目の保存済みoverrideを削除してスキーマの <code>default</code> に戻し、hidden と map も既定へ戻します。キャンセルすると非表示データは開いたときの値へ戻ります。非 sync は適用時、<code>sync</code> の数値はすぐresetします。required の空defaultも未設定状態として有効です。<code>reload=True</code> なら画像を開き直します。</li>
                             <li>キャンセルは、そのダイアログでまだ保存していない変更を捨てます。<code>sync</code> で先に書いたプレビューも、開いた時点（最後の適用）へ戻します。<code>reload</code> 項目なら画像も開き直します。Esc / × も同じです。</li>

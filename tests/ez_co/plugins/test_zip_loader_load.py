@@ -68,7 +68,7 @@ def test_register_sidebar_in_load_fails(tmp_path, dir_plugin):
         tmp_path,
         plugin_id="com.example.ui",
         folder_name="ui",
-        manifest_extra={"sidebar": True},
+        manifest_extra={"permissions": {"sidebar": True}},
     )
     (root / "src" / "plugin.py").write_text(
         "class ProbePlugin:\n"

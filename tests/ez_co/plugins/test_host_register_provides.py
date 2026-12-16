@@ -19,18 +19,18 @@ def test_formats_come_from_manifest_provides():
     assert not hasattr(host.scoped("com.example.x"), "register_format")
 
 
-def test_register_sidebar_requires_manifest_flag():
-    """sidebar 未宣言の register_sidebar が権限不足で拒否されず、台帳に残る。"""
+def test_register_sidebar_requires_permission():
+    """sidebar 権限が無い register_sidebar が拒否されず、台帳に残る。"""
     host = PluginHost()
     with pytest.raises(PluginRegistrationDenied, match=get_text("ui.plugin_register_not_permitted")):
         host.scoped("com.example.ui").register_sidebar("main", "Title", object())
     assert not host.sidebars_for("com.example.ui")
 
 
-def test_register_sidebar_accepts_declared_flag():
-    """sidebar を宣言しても register_sidebar が台帳に残らない。"""
+def test_register_sidebar_accepts_permission():
+    """sidebar 権限があっても register_sidebar が台帳に残らない。"""
     host = PluginHost()
-    host.set_manifest_provides("com.example.ui", sidebar=True)
+    host.set_manifest_permissions("com.example.ui", {"sidebar": True})
     host.scoped("com.example.ui").register_sidebar("main", "Title", object())
     assert host.sidebars_for("com.example.ui")
 

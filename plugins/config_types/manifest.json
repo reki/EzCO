@@ -12,5 +12,7 @@
     "en": "Test plugin that registers every host config type. Not for production."
   },
   "author": "EzCo",
-  "sidebar": true
+  "permissions": {
+    "sidebar": true
+  }
 }
