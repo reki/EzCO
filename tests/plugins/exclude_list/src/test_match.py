@@ -178,3 +178,40 @@ def test_page_entry_and_matching_rules_use_one_page():
     hits = match.matching_rules(stored, page)
     assert [hit["mode"] for hit in hits] == ["exclude"]
     assert match.matching_rules({"rules": []}, page) == []
+
+
+def test_matching_file_rules_ignore_the_image_pattern():
+    """画像パターンが違う行が落ち、ファイル名が違う行が残る。"""
+    stored = _stored(
+        _rule(container_target="name", container_pattern="books", image_pattern="other.jpg"),
+        _rule(container_target="name", container_pattern="book.zip", image_pattern="a.jpg"),
+    )
+    hits = match.matching_file_rules(stored, "C:/books")
+    assert [hit["row"]["image_pattern"] for hit in hits] == ["other.jpg"]
+    assert match.matching_file_rules(stored, "") == []
+
+
+def test_disabled_rule_is_not_applied():
+    """オフにした行がまだ画像を落とし、別の行まで外れる。"""
+    drop_a = _rule(image_pattern="a.jpg")
+    drop_c = _rule(image_pattern="c.jpg")
+    stored = _stored(drop_a, drop_c)
+    image = _entry(path="C:/books/a.jpg", name="a.jpg", root="C:/books")
+    other = _entry(path="C:/books/c.jpg", name="c.jpg", root="C:/books")
+    found = match.keep_entries(stored, [image, other], {match.rule_key(drop_a)})
+    assert found == [image]
+
+
+
+def test_rule_hits_image_sees_only_images_in_the_list():
+    """一覧に無いパターンが当たり、ある画像の行が外れる。"""
+    stored = _stored(
+        _rule(image_pattern="a.jpg"),
+        _rule(image_pattern="missing.jpg"),
+    )
+    rules = match.compile_rules(stored)
+    image = _entry(path="C:/books/a.jpg", name="a.jpg", root="C:/books")
+    assert match.rule_hits_image(rules[0], [image]) is True
+    assert match.rule_hits_image(rules[1], [image]) is False
+    assert match.rule_hits_image(rules[0], []) is False
+    assert match.root_key("C:\\Books\\") == match.root_key("c:/books")

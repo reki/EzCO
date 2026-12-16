@@ -27,7 +27,7 @@ Only rules whose file match hits are used. An image that hits any exclude rule i
 4. Add appends a new row only when the image pattern is not empty, and the file pattern is not empty unless the target is All. It does not change the selected row. Edit updates only the selected row and cannot be pressed when no row is selected. Delete is available only when a row is selected. All may leave the file pattern empty
 5. From current tab keeps the full path when the target is a full path, uses the file name when the target is the file name, and switches All to an exact file name
 6. Extensions → Plugins has an item that opens these settings. Saving reloads the open tabs, starting with the current tab
-7. The sidebar lists rows that match the current page
+7. The sidebar lists rows whose file match hits the current file, even when the matching images are excluded. Rows that hit an image in the current file stay at the top. Rows that hit none move to the bottom, and their text is gray. Clear a row's check to reload the open tabs without that row. Turning it on uses the row again. Checks are not saved. While EzCo is running, a row with the same contents stays off. Open exclude settings at the bottom opens the same dialog
 
 Disabling the plugin removes the file-list filter.
 

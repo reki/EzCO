@@ -35,8 +35,8 @@
   "invalid_regex": "Row {number}: the {side} regular expression is invalid.",
   "help_title": "How matching works",
   "help_body": "Exact\nMatches when the compared text and the pattern are the same.\n\nPartial\nMatches when the pattern is contained in the text.\n\nCase\nExact, partial, and wildcard ignore case.\n\nWildcard\nApplied to the whole string.\n* is any length.\n? is one character.\n* can cross /.\n\nRegular expression\nUsed as written.\nA partial match and (?i) belong in the pattern.\nExamples are .*, *, and ?.\nThere is no time limit.\n\nRelative path\nThe path from the opened folder or file.\nA single image is the same as its file name.\nAn image in an archive inside a folder joins the archive location and the path inside the archive.\nFor example, bonus/book.zip/001.jpg.\n\nFull path\nWhen the archive itself is opened, the image full path is the path inside the archive.\n\nImmediate parent folder\nEmpty for an entry directly under an archive.\n\nFile match\nLooks only at the folder or file EzCo opened.\nAn archive found inside an opened folder is not a file match.\nImages inside it are judged on the image side, the same as images directly in the folder.\nA row set to All applies whether the opened item is a folder or a file.",
-  "no_page": "No page is open.",
-  "no_match": "No row matches the current page.",
+  "no_file": "No file is open.",
+  "no_file_match": "No row matches the current file.",
   "match_exclude": "Exclude",
   "match_include": "Include",
   "match_line": "{kind} {number}: {pattern}"

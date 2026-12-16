@@ -4722,6 +4722,7 @@ class MainWindow(QMainWindow):
                 logger.info(get_log_text("main_window_file_already_open", file_path=file_path))
                 self.current_page = page_number
                 self.load_current_page()
+                self._notify_plugin_current_changed()
                 return
 
             # 新しいファイルを読み込む前に、現在のファイルの履歴を保存
@@ -4783,6 +4784,7 @@ class MainWindow(QMainWindow):
 
                 # ページスライダーダイアログの更新
                 self._update_page_slider()
+                self._notify_plugin_current_changed()
 
                 logger.info(get_log_text("main_window_file_loaded_successfully", file_path=file_path, page_number=page_number))
             else:

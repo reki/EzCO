@@ -314,17 +314,41 @@ def keep_entry(compiled: list, entry) -> bool:
     return (not excluded) and (not includes or included)
 
 
-def keep_entries(stored, entries: list) -> list:
+
+def rule_key(row: dict) -> tuple:
+    """行のオンオフを見分ける内容を返す。並び順は含まない。
+
+    Args:
+        row: 保存されている1行。
+
+    Returns:
+        モードと、ファイル側・画像側の対象、方法、パターン。
+    """
+    return (
+        str(row.get("mode") or ""),
+        str(row.get("container_target") or ""),
+        str(row.get("container_method") or ""),
+        str(row.get("container_pattern") or ""),
+        str(row.get("image_target") or ""),
+        str(row.get("image_method") or ""),
+        str(row.get("image_pattern") or ""),
+    )
+
+
+def keep_entries(stored, entries: list, disabled=None) -> list:
     """ルールを1回コンパイルし、残す要素を入力順で返す。
 
     Args:
         stored: map の値。
         entries: 一覧。
+        disabled: 使わない行の rule_key。None なら全部使う。
 
     Returns:
-        残す要素。空のルールなら entries と同じ並び。
+        残す要素。使う行が無ければ entries と同じ並び。
     """
     compiled = compile_rules(stored)
+    if disabled:
+        compiled = [rule for rule in compiled if rule_key(rule["row"]) not in disabled]
     if not compiled:
         return list(entries)
     return [entry for entry in entries if keep_entry(compiled, entry)]
@@ -345,6 +369,7 @@ def matching_rules(stored, entry) -> list:
         for rule in compile_rules(stored)
         if _container_matches(rule, entry) and _image_matches(rule, entry)
     ]
+
 
 
 class PageEntry:
@@ -394,3 +419,60 @@ def page_entry(document: str, page_path) -> PageEntry:
         )
     path = _slash(text)
     return PageEntry("file", path, _name(path), "", root)
+
+
+def file_entry(document: str) -> PageEntry:
+    """開いた document を、ファイルマッチだけの照合に使う。
+
+    Args:
+        document: 開いたファイルまたはフォルダ。
+
+    Returns:
+        root が document の PageEntry。画像の中身は空。
+    """
+    root = _slash(document)
+    return PageEntry("file", root, _name(root), "", root)
+
+
+
+def matching_file_rules(stored, document: str) -> list:
+    """開いたファイルのファイルマッチに当たった行を返す。画像側は見ない。
+
+    Args:
+        stored: map の値。
+        document: 開いたファイルまたはフォルダ。
+
+    Returns:
+        当たったコンパイル済みの行。document が空なら空。
+    """
+    if _blank(document):
+        return []
+    entry = file_entry(document)
+    return [rule for rule in compile_rules(stored) if _container_matches(rule, entry)]
+
+
+
+def root_key(value) -> str:
+    """一覧のルートとタブの document を、同じ比較キーにする。
+
+    Args:
+        value: パス。
+
+    Returns:
+        / 区切りで末尾の / を除き、大文字小文字を畳んだ文字列。
+    """
+    return _slash(value).rstrip("/").casefold()
+
+
+
+def rule_hits_image(rule: dict, entries: list) -> bool:
+    """この行が、一覧のどれかの画像に当たれば True。
+
+    Args:
+        rule: コンパイル済みの行。
+        entries: フィルタ前の一覧。
+
+    Returns:
+        当たる画像があれば True。空の一覧なら False。
+    """
+    return any(_container_matches(rule, entry) and _image_matches(rule, entry) for entry in entries)
