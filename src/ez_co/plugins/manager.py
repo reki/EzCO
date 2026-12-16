@@ -1046,3 +1046,12 @@ def reset_plugin_manager() -> None:
     """共有の PluginManager を捨てる。"""
     global _manager
     _manager = None
+
+
+def current_plugin_manager() -> Optional[PluginManager]:
+    """掃引せず、既にある共有マネージャを返す。
+
+    Returns:
+        共有インスタンス。未生成なら None。
+    """
+    return _manager

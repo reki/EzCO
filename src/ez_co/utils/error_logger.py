@@ -282,6 +282,189 @@ def _build_id_header() -> str:
         return ""
 
 
+
+def _exception_traceback(exc, exc_info):
+    """例外からトレースバックを取り出す。
+
+    Args:
+        exc: 例外インスタンス。
+        exc_info: 型、値、トレースバックの組。
+
+    Returns:
+        トレースバック。無ければ None。
+    """
+    if exc_info is not None and len(exc_info) >= 3:
+        return exc_info[2]
+    if exc is not None:
+        return exc.__traceback__
+    return None
+
+
+
+def _innermost_plugin_id(tb) -> str:
+    """トレースバックの最も内側にあるプラグイン ID を返す。
+
+    Args:
+        tb: トレースバック。None なら空。
+
+    Returns:
+        プラグイン ID。フレームに無ければ空。
+    """
+    found = ""
+    current = tb
+    while current is not None:
+        owner = str(current.tb_frame.f_globals.get("__ezco_plugin_id__") or "")
+        if owner:
+            found = owner
+        current = current.tb_next
+    return found
+
+
+
+def _path_under(filename: str, root: str) -> bool:
+    """ファイル名がプラグインのルート以下なら True。
+
+    Args:
+        filename: フレームのファイル名。
+        root: プラグインルートの posix。空なら False。
+
+    Returns:
+        ルートそのものか、その下なら True。
+    """
+    if not filename or not root:
+        return False
+    normalized = Path(filename).as_posix().rstrip("/").casefold()
+    return normalized == root or normalized.startswith(root + "/")
+
+
+
+def _plugin_root_text(path: Path) -> str:
+    """プラグインのパスを、フレーム比較用の posix にする。
+
+    Args:
+        path: プラグインのフォルダまたは ZIP。
+
+    Returns:
+        末尾スラッシュを除いた posix。
+    """
+    return path.as_posix().rstrip("/").casefold()
+
+
+
+def _plugin_identity(plugin_id: str) -> tuple[str, str, str]:
+    """読み込み済みか候補から、表示名と ID とルートを返す。
+
+    Args:
+        plugin_id: マニフェストの ID、または読み込み失敗時のファイル名。
+
+    Returns:
+        表示名、ID、ルート。マネージャが無ければ名前とルートは空で ID だけ返す。
+    """
+    key = str(plugin_id or "")
+    if not key:
+        return "", "", ""
+    try:
+        from ez_co.plugins.manager import current_plugin_manager
+
+        manager = current_plugin_manager()
+    except Exception:
+        # マネージャを読めなければ、渡された ID だけを残す。
+        return "", key, ""
+    if manager is None:
+        return "", key, ""
+    loaded = manager.get_plugin(key)
+    if loaded is not None:
+        return loaded.name, loaded.plugin_id, _plugin_root_text(loaded.zip_path)
+    for plugin in manager.plugins:
+        if plugin.zip_path.name == key:
+            return plugin.name, plugin.plugin_id, _plugin_root_text(plugin.zip_path)
+    for item in manager.candidates:
+        if item.plugin_id == key or item.path.name == key:
+            return item.name, item.plugin_id or key, _plugin_root_text(item.path)
+    return "", key, ""
+
+
+
+def _format_plugin_traceback(tb, plugin_id: str, root: str, exc, exc_info) -> str:
+    """プラグインのフレームだけをトレースバックの文字列にする。
+
+    Args:
+        tb: トレースバック。
+        plugin_id: 残すプラグインの ID。
+        root: プラグインルート。ID が付いていないフレームの判定に使う。
+        exc: 例外インスタンス。
+        exc_info: 型、値、トレースバックの組。
+
+    Returns:
+        プラグイン内のフレームと例外行。該当が無ければ空。
+    """
+    frames = []
+    current = tb
+    while current is not None:
+        frame = current.tb_frame
+        owner = str(frame.f_globals.get("__ezco_plugin_id__") or "")
+        filename = frame.f_code.co_filename
+        if (plugin_id and owner == plugin_id) or (not owner and _path_under(filename, root)):
+            frames.extend(traceback.extract_tb(current, limit=1))
+        current = current.tb_next
+    if not frames:
+        return ""
+    text = "".join(traceback.format_list(frames)).rstrip()
+    if exc_info is not None:
+        text = f"{text}\n{''.join(traceback.format_exception_only(exc_info[0], exc_info[1])).rstrip()}"
+    elif exc is not None:
+        text = f"{text}\n{''.join(traceback.format_exception_only(type(exc), exc)).rstrip()}"
+    return text
+
+
+
+def _apply_plugin_context(where: str, text: str, exc, exc_info, plugin_id) -> tuple[str, str]:
+    """箇所と本文に、プラグイン名とプラグイン内のトレースバックを足す。
+
+    Args:
+        where: 発生箇所。
+        text: 全体のトレースバック。
+        exc: 例外インスタンス。
+        exc_info: 型、値、トレースバックの組。
+        plugin_id: 呼び出しが渡したプラグイン ID。無ければフレームから取る。
+
+    Returns:
+        箇所と本文。プラグインが分からなければそのまま。
+    """
+    from ez_co.utils.language_manager import get_log_text
+
+    tb = _exception_traceback(exc, exc_info)
+    explicit = str(plugin_id or "")
+    inferred = _innermost_plugin_id(tb)
+    name, canonical, root = _plugin_identity(explicit or inferred)
+    if inferred and inferred != canonical:
+        inferred_name, inferred_id, inferred_root = _plugin_identity(inferred)
+        if inferred_id:
+            canonical = inferred_id
+            if not name:
+                name = inferred_name
+            if not root:
+                root = inferred_root
+    if not canonical:
+        canonical = explicit or inferred
+    if not canonical:
+        return where, text
+    if name:
+        label = get_log_text("plugin_error_name", name=name, plugin_id=canonical)
+        shown = f"{name} ({canonical})"
+    else:
+        label = get_log_text("plugin_error_id", plugin_id=canonical)
+        shown = canonical
+    location = f"{shown} / {where}"
+    body = f"{label}\n\n{text}"
+    plugin_trace = _format_plugin_traceback(tb, canonical, root, exc, exc_info)
+    if plugin_trace:
+        trace_label = get_log_text("plugin_error_trace")
+        body = f"{body.rstrip()}\n\n{trace_label}\n{plugin_trace}\n"
+    return location, body
+
+
+
 def report_error(where, exc=None, plugin_id=None, exc_info=None) -> None:
     """例外をログへ残し、有効ならダイアログを出す。
 
@@ -303,9 +486,7 @@ def report_error(where, exc=None, plugin_id=None, exc_info=None) -> None:
     header = _build_id_header()
     if header:
         text = f"{header}\n\n{text}"
-    location = str(where or "error")
-    if plugin_id:
-        location = f"{plugin_id} / {location}"
+    location, text = _apply_plugin_context(str(where or "error"), text, exc, exc_info, plugin_id)
     try:
         get_error_logger().logger.error("%s\n%s", location, text)
     except Exception:
