@@ -64,3 +64,9 @@ def test_traceback_remains_when_build_id_cannot_be_read(
     assert "Build id=" not in text
     assert "ValueError: still here" in text
     assert "Traceback (most recent call last):" in text
+
+
+def test_initialize_does_not_create_an_error_log(tmp_path: Path):
+    """初期化だけで logs に error_log ができる。"""
+    initialize_error_logger(tmp_path)
+    assert not (tmp_path / "logs").exists()

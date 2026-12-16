@@ -7,8 +7,62 @@ import logging
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, Callable
+
+
+class _ErrorFileHandler(logging.Handler):
+    """エラーを書いたときだけ、その日のファイルを開く。"""
+
+    def __init__(self, directory: Path):
+        """まだファイルを作らず、書き込み先のディレクトリだけ持つ。
+
+        Args:
+            directory: エラーログを置くディレクトリ。
+        """
+        super().__init__()
+        self._directory = Path(directory)
+        self._inner: Optional[logging.FileHandler] = None
+        self._day = ""
+        self.log_file: Optional[Path] = None
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """今日のファイルを開いてから、1件書く。
+
+        Args:
+            record: ログの1件。
+        """
+        try:
+            self._open_for_today()
+            self._inner.emit(record)
+        except Exception:
+            # ファイルを開けなければ、logging の通常の失敗処理へ渡す。
+            self.handleError(record)
+
+    def _open_for_today(self) -> None:
+        """今日のファイルが開いていなければ、ディレクトリごと作って開く。"""
+        day = datetime.now().strftime("%Y%m%d")
+        if self._inner is not None and self._day == day:
+            return
+        if self._inner is not None:
+            self._inner.close()
+            self._inner = None
+        self._directory.mkdir(parents=True, exist_ok=True)
+        self.log_file = self._directory / f"error_log_{day}.txt"
+        inner = logging.FileHandler(self.log_file, encoding="utf-8", mode="a")
+        inner.setFormatter(self.formatter)
+        self._inner = inner
+        self._day = day
+
+    def close(self) -> None:
+        """開いているファイルがあれば閉じてから、ハンドラーを閉じる。"""
+        if self._inner is not None:
+            self._inner.close()
+            self._inner = None
+        super().close()
+
+
 class ErrorLogger:
     """エラーログを管理するクラス"""
+
     def __init__(self, log_dir: Optional[Path] = None):
         """
         エラーロガーを初期化
@@ -20,27 +74,31 @@ class ErrorLogger:
             from ez_co.utils.data_location import get_data_root
             log_dir = get_data_root()
         self.log_dir = Path(log_dir) / "logs"
-        self.log_dir.mkdir(parents=True, exist_ok=True)
-        # ログファイル名を設定（日付付き）
-        self.log_file = self.log_dir / f"error_log_{datetime.now().strftime('%Y%m%d')}.txt"
-        # ログフォーマッターを設定
         self.formatter = logging.Formatter(
             '%(asctime)s - %(levelname)s - %(message)s',
             datefmt='%Y-%m-%d %H:%M:%S'
         )
-        # ファイルハンドラーを設定
-        self.file_handler = logging.FileHandler(
-            self.log_file,
-            encoding='utf-8',
-            mode='a'  # 追記モード
-        )
+        self.file_handler = _ErrorFileHandler(self.log_dir)
         self.file_handler.setFormatter(self.formatter)
-        # ロガーを設定
         self.logger = logging.getLogger('EzCo_Error')
         self.logger.setLevel(logging.ERROR)
-        self.logger.addHandler(self.file_handler)
-        # 既存のハンドラーをクリア（重複を避けるため）
         self.logger.propagate = False
+        for handler in list(self.logger.handlers):
+            self.logger.removeHandler(handler)
+            handler.close()
+        self.logger.addHandler(self.file_handler)
+
+    @property
+    def log_file(self) -> Path:
+        """今のエラーログのパスを返す。まだ書いていなければ今日のパス。
+
+        Returns:
+            error_log_日付.txt。
+        """
+        opened = self.file_handler.log_file
+        if opened is not None:
+            return opened
+        return self.log_dir / f"error_log_{datetime.now().strftime('%Y%m%d')}.txt"
 
     def log_error(self, message: str, exc_info: Optional[Exception] = None):
         """
@@ -58,6 +116,7 @@ class ErrorLogger:
         except Exception as e:
             # ログ記録中にエラーが発生した場合のフォールバック
             try:
+                self.log_dir.mkdir(parents=True, exist_ok=True)
                 with open(self.log_file, 'a', encoding='utf-8') as f:
                     f.write(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - ERROR - "
                            f"Failed to log error: {e}\n")
