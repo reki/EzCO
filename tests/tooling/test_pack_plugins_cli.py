@@ -85,8 +85,8 @@ def test_pack_plugins_writes_versioned_zip(tmp_path: Path):
     assert report.success_count == 1
     assert report.fail_count == 0
     assert [path.name for path in report.written] == ["keep_me-2.3.0.zip"]
-    assert (tmp_path / "dist-sample-plugins" / "keep_me-2.3.0.zip").is_file()
-    assert not (tmp_path / "dist-sample-plugins" / "skip_me-1.0.0.zip").is_file()
+    assert (tmp_path / "dist-plugins" / "keep_me-2.3.0.zip").is_file()
+    assert not (tmp_path / "dist-plugins" / "skip_me-1.0.0.zip").is_file()
 
 
 def test_pack_plugins_unknown_name_is_failure_not_abort(tmp_path: Path):

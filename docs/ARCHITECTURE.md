@@ -18,8 +18,8 @@ EzCo は Windows 向けのコミックビュワーです。利用者が指した
 | --- | --- |
 | `src/ez_co/` | 本体パッケージ。入口は `main.py` |
 | `tests/ez_co/` | 本番と同じ階層の pytest。配置ルールは [DEVELOPMENT.md](DEVELOPMENT.md) |
-| `plugins/` | 同梱サンプルの展開フォルダ。実行時の掃引先はデータの置き場の `plugins/`（exe 隣ならリポジトリ直下） |
-| `dist-sample-plugins/` | 配布用 `.zip` サンプル |
+| `plugins/` | 同梱プラグインのソース。確認用と実機能が同じ場所。実行時の掃引先はデータの置き場の `plugins/`（exe 隣ならリポジトリ直下） |
+| `dist-plugins/` | 配布用 ZIP。`plugins/` と同じ内容 |
 | `resources/` | ユーザーマニュアル、About など。本体 UI 文言は `src/ez_co/resources/langs/` |
 | `docs/` | 開発者向け資料 |
 | `.cursor/rules/` | Cursor 向けの常時ルール |

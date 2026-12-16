@@ -1,6 +1,6 @@
-# Packaged sample plugins
+# Packaged plugins
 
-The `.zip` files here are ready-made samples. Copy them into the `plugins/` folder in the data directory (Settings → data location). Restart EzCo after copying. On/off and handler changes apply on Plugin Settings OK / Apply; no restart.
+The `.zip` files here package both probes and features. Copy them into the `plugins/` folder in the data directory (Settings → data location). Restart EzCo after copying. On/off and handler changes apply on Plugin Settings OK / Apply; no restart.
 
 EzCo does not inspect plugin code. Placed code runs with the same privileges as the app. Full notice: [plugins/README_EN.md](../plugins/README_EN.md).
 
@@ -17,5 +17,7 @@ For development, use the unpacked folders under `plugins/` in the repo. Point th
 | `error_callback-1.0.0.zip` | Raises from a callback. txt and bare LICENSE; viewer shows txt |
 | `config_types-1.0.0.zip` | Registers every config type (bool / string / int / float / int_range / float_range / path / password / color / date / datetime / choice / font / map) |
 | `example_filter-1.0.0.zip` | Display filter. Overlays color and a label. Font size is an `int_range` with `sync` and `reload` |
+| `auto_page-1.0.0.zip` | Turns pages on a timer for each visible tab |
+| `exclude_list-1.0.0.zip` | Drops or keeps images in an opened folder or archive by rule |
 
 Rebuild from source with task **“EzCo: プラグインZIP”** or `poetry run pack-plugins`. One folder: `poetry run pack-plugins example_txt`. Output is `<folder>-<version>.zip`. Invalid manifests are logged and skipped; the command prints success / fail counts.

@@ -7,7 +7,7 @@ Test plugin. Registers every host config type and shows the stored values in a s
 | ID | `com.ezco.config_types` |
 | Version | `1.0.0` |
 | Kind | Sidebar |
-| ZIP | `dist-sample-plugins/config_types-1.0.0.zip` |
+| ZIP | `dist-plugins/config_types-1.0.0.zip` |
 | Entry | `plugin:ConfigTypesPlugin` |
 | LICENSE | Root `LICENSE.md` |
 
@@ -25,4 +25,4 @@ Turn the plugin off when you are done.
 
 ## Development
 
-Source is `plugins/config_types/`. Place that folder under the data `plugins/` directory to load it unpacked. Packaged ZIP is in `dist-sample-plugins/`.
+Source is `plugins/config_types/`. Place that folder under the data `plugins/` directory to load it unpacked. Packaged ZIP is in `dist-plugins/`.

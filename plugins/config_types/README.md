@@ -7,7 +7,7 @@
 | ID | `com.ezco.config_types` |
 | バージョン | `1.0.0` |
 | 種別 | サイドバー |
-| ZIP | `dist-sample-plugins/config_types-1.0.0.zip` |
+| ZIP | `dist-plugins/config_types-1.0.0.zip` |
 | 入口 | `plugin:ConfigTypesPlugin` |
 | LICENSE | ルートの `LICENSE.md` |
 
@@ -25,4 +25,4 @@
 
 ## 開発
 
-ソースは `plugins/config_types/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-sample-plugins/` です。
+ソースは `plugins/config_types/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-plugins/` です。

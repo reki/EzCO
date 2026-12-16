@@ -7,7 +7,7 @@
 | ID | `com.ezco.example_txt` |
 | バージョン | `1.0.0` |
 | 種別 | ファイル（アーカイブ） |
-| ZIP | `dist-sample-plugins/example_txt-1.0.0.zip` |
+| ZIP | `dist-plugins/example_txt-1.0.0.zip` |
 | 入口 | `plugin:TextImagePlugin` |
 | LICENSE | ルートの `LICENSE.md`（Markdown 表示の確認用） |
 
@@ -22,14 +22,14 @@
 
 ## 開発
 
-ソースは `plugins/example_txt/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-sample-plugins/` です。
+ソースは `plugins/example_txt/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-plugins/` です。
 
 ```python
 from pathlib import Path
 import zipfile
 
 src = Path("plugins/example_txt")
-dst = Path("dist-sample-plugins/example_txt.zip")
+dst = Path("dist-plugins/example_txt.zip")
 with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
     for path in sorted(src.rglob("*")):
         if path.is_file() and "__pycache__" not in path.parts:

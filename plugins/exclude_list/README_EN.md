@@ -7,7 +7,7 @@ For a folder or archive EzCo opened, this plugin drops images that match an excl
 | ID | `com.ezco.exclude_list` |
 | Version | `1.0.0` |
 | Kind | Sidebar, settings dialog, file-list filter |
-| ZIP | `dist-sample-plugins/exclude_list-1.0.0.zip` |
+| ZIP | `dist-plugins/exclude_list-1.0.0.zip` |
 | Entry | `plugin:ExcludeListPlugin` |
 | LICENSE | `LICENSE.md` in this folder |
 
@@ -33,6 +33,6 @@ Disabling the plugin removes the file-list filter.
 
 ## Development
 
-Source lives in `plugins/exclude_list/`. Placing this folder under `plugins/` in the data folder loads it as-is. The distribution ZIP is in `dist-sample-plugins/`.
+Source lives in `plugins/exclude_list/`. Placing this folder under `plugins/` in the data folder loads it as-is. The distribution ZIP is in `dist-plugins/`.
 
 Host API details are in the user manual [plugin reference](../../resources/UserManual/files/plugin-reference-en.html) and [docs/plugins.md](../../docs/plugins.md).

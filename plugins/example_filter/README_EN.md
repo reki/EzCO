@@ -7,7 +7,7 @@ Sample display filter. Overlays a teal tint and label on the open image. Font si
 | ID | `com.ezco.example.filter` |
 | Version | `1.0.0` |
 | Kind | Filter |
-| ZIP | `dist-sample-plugins/example_filter-1.0.0.zip` |
+| ZIP | `dist-plugins/example_filter-1.0.0.zip` |
 | Entry | `plugin:ExampleFilterPlugin` |
 | LICENSE | Root `LICENSE.md` |
 | Public ID | `plugin:com.ezco.example.filter:overlay` |
@@ -29,6 +29,6 @@ After 0.5s idle the value is saved and the label size changes. Turn the filter o
 
 ## Development
 
-Source is `plugins/example_filter/`. Place that folder under the data `plugins/` directory to load it unpacked. Packaged ZIP is in `dist-sample-plugins/`.
+Source is `plugins/example_filter/`. Place that folder under the data `plugins/` directory to load it unpacked. Packaged ZIP is in `dist-plugins/`.
 
 See the [Plugin Reference](../../resources/UserManual/files/plugin-reference-en.html) and [docs/plugins.md](../../docs/plugins.md).

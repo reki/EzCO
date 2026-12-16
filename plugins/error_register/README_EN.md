@@ -7,7 +7,7 @@ Test plugin. Calls `register_sidebar` from `setup()` with neither `sidebar` nor 
 | ID | `com.ezco.error_register` |
 | Version | `1.0.0` |
 | Kind | Probe (setup only) |
-| ZIP | `dist-sample-plugins/error_register-1.0.0.zip` |
+| ZIP | `dist-plugins/error_register-1.0.0.zip` |
 | Entry | `plugin:ErrorRegisterPlugin` |
 | LICENSE | `LICENSE.md` |
 
@@ -22,4 +22,4 @@ Disable the plugin when you are done.
 
 ## Development
 
-Source is `plugins/error_register/`. Put that folder in the data `plugins/` directory to load it. Packaged ZIP is in `dist-sample-plugins/`.
+Source is `plugins/error_register/`. Put that folder in the data `plugins/` directory to load it. Packaged ZIP is in `dist-plugins/`.

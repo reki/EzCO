@@ -7,7 +7,7 @@ A general-purpose sample that opens `.txt` / `.log` as image pages. The body is 
 | ID | `com.ezco.example_txt` |
 | Version | `1.0.0` |
 | Kind | File (archive) |
-| ZIP | `dist-sample-plugins/example_txt-1.0.0.zip` |
+| ZIP | `dist-plugins/example_txt-1.0.0.zip` |
 | Entry | `plugin:TextImagePlugin` |
 | LICENSE | Root `LICENSE.md` (Markdown display check) |
 
@@ -22,6 +22,6 @@ Until you save a font, the host UI font is used. When a change alters the page c
 
 ## Development
 
-Source lives in `plugins/example_txt/`. Put that folder in the data `plugins/` directory to load it. Packaged ZIP is in `dist-sample-plugins/`.
+Source lives in `plugins/example_txt/`. Put that folder in the data `plugins/` directory to load it. Packaged ZIP is in `dist-plugins/`.
 
 See the [Plugin Reference](../../resources/UserManual/files/plugin-reference-en.html) and [docs/plugins.md](../../docs/plugins.md).

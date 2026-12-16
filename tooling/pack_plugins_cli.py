@@ -1,4 +1,4 @@
-"""plugins/ の展開フォルダを dist-sample-plugins/ の配布 ZIP にする。`poetry run pack-plugins`"""
+"""plugins/ の展開フォルダを dist-plugins/ の配布 ZIP にする。`poetry run pack-plugins`"""
 from __future__ import annotations
 
 import argparse
@@ -128,7 +128,7 @@ def _log_error(name: str, message: str) -> None:
 
 def pack_plugins(root: Path, names: list[str] | None = None) -> PackReport:
     plugins_root = root / "plugins"
-    dest_root = root / "dist-sample-plugins"
+    dest_root = root / "dist-plugins"
     dirs = iter_plugin_dirs(plugins_root)
     report = PackReport()
     if names:
@@ -160,7 +160,7 @@ def pack_plugins(root: Path, names: list[str] | None = None) -> PackReport:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="plugins/ の manifest.json 付きフォルダを dist-sample-plugins/<名前>-<version>.zip にする"
+        description="plugins/ の manifest.json 付きフォルダを dist-plugins/<名前>-<version>.zip にする"
     )
     parser.add_argument(
         "names",

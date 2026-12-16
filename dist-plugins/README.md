@@ -1,6 +1,6 @@
-# 配布用サンプルプラグイン
+# 配布用プラグイン
 
-ここにある `.zip` は完成したサンプルです。データフォルダ（設定の「データの置き場」）の `plugins/` にコピーして使います。置いたあとは EzCo を再起動してください。ON/OFF や読み込み方式の変更はプラグイン設定の OK / 適用で足り、再起動は不要です。
+ここにある `.zip` は、確認用と実機能をまとめた配布物です。データフォルダ（設定の「データの置き場」）の `plugins/` にコピーして使います。置いたあとは EzCo を再起動してください。ON/OFF や読み込み方式の変更はプラグイン設定の OK / 適用で足り、再起動は不要です。
 
 本体は中身を検査しません。置いたコードはアプリと同じ権限で動きます。注意の全文は [plugins/README.md](../plugins/README.md) です。
 
@@ -17,5 +17,7 @@
 | `error_callback-1.0.0.zip` | コールバック例外の確認用。txt と無印あり、表示は txt |
 | `config_types-1.0.0.zip` | 設定種別の確認用。bool / string / int / float / int_range / float_range / path / password / color / date / datetime / choice / font / map |
 | `example_filter-1.0.0.zip` | 表示フィルターの確認用。色とラベルを重ね、文字サイズを `int_range`（`sync` と `reload`）で変える |
+| `auto_page-1.0.0.zip` | 見えているタブごとに、間隔を置いてページを送る |
+| `exclude_list-1.0.0.zip` | 開いたフォルダや書庫の画像を、ルールで除外するか合うものだけ読む |
 
 ソースから ZIP を作り直すときは、タスク **「EzCo: プラグインZIP」** または `poetry run pack-plugins` です。1 件だけなら `poetry run pack-plugins example_txt` です。出力は `<フォルダ>-<version>.zip`。manifest が不正なものはログしてスキップし、最後に成功／失敗件数を出します。

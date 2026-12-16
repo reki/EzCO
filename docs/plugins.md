@@ -81,7 +81,7 @@ my_plugin.zip  または  my_plugin/
 
 ルート直下の `LICENSE.md`（Markdown）/ `LICENSE.txt` / `LICENSE`（テキスト）があると、プラグイン設定のライセンス列から読めます。複数あれば上だけ。表示は保証ではありません。起動時には出しません。
 
-開発中は `plugins/example_zip/` のように展開フォルダを `plugins/` 直下に置けば、そのまま読み込まれます。配布用 ZIP は [`dist-sample-plugins/`](../dist-sample-plugins/) です。作り直しはタスク **「EzCo: プラグインZIP」** または `poetry run pack-plugins` です。出力名は `<フォルダ>-<manifest.version>.zip` です。`manifest.json` の構文・契約・バージョン形式・権限がおかしいものはログしてスキップし、最後に成功／失敗件数を出します。同じ `id` が複数あるときは起動時にどれを読むか選びます。
+開発中は `plugins/example_zip/` のように展開フォルダを `plugins/` 直下に置けば、そのまま読み込まれます。配布用 ZIP は [`dist-plugins/`](../dist-plugins/) です。作り直しはタスク **「EzCo: プラグインZIP」** または `poetry run pack-plugins` です。出力名は `<フォルダ>-<manifest.version>.zip` です。`manifest.json` の構文・契約・バージョン形式・権限がおかしいものはログしてスキップし、最後に成功／失敗件数を出します。同じ `id` が複数あるときは起動時にどれを読むか選びます。
 
 ---
 
@@ -784,7 +784,7 @@ UI は「プラグイン設定」ダイアログです。ON/OFF と読み込み�
 
 | パス | 内容 |
 | --- | --- |
-| `plugins/example_png/` | `.png` を `image` として読む。色重ねは確認用。ZIP は `dist-sample-plugins/` |
+| `plugins/example_png/` | `.png` を `image` として読む。色重ねは確認用。ZIP は `dist-plugins/` |
 | `plugins/example_zip/` | `.zip` を `archive` として読む。パスワードダイアログの呼び方も含む |
 | `plugins/example_txt/` | `.txt` / `.log` を `archive` として読む。本文をページ画像にする。`register_config_sidebar` で字体・色・縦読み／横読み・文字コードを即時反映 |
 | `plugins/product_info/` | 商品情報サイドバー。`resources/ui/sidebar.ui` を `load_ui` で読む。`info.json` が無くフォルダ／ファイル名が DLsite / DMM 番号なら、標準ライブラリだけで非同期取得（ディスクには書かない。設定で OFF 可） |

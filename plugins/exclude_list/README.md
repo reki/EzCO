@@ -7,7 +7,7 @@
 | ID | `com.ezco.exclude_list` |
 | バージョン | `1.0.0` |
 | 種別 | サイドバー、設定ダイアログ、一覧フィルタ |
-| ZIP | `dist-sample-plugins/exclude_list-1.0.0.zip` |
+| ZIP | `dist-plugins/exclude_list-1.0.0.zip` |
 | 入口 | `plugin:ExcludeListPlugin` |
 | LICENSE | ルートの `LICENSE.md` |
 
@@ -33,6 +33,6 @@
 
 ## 開発
 
-ソースは `plugins/exclude_list/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-sample-plugins/` です。
+ソースは `plugins/exclude_list/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-plugins/` です。
 
 ホスト API の一覧はユーザーマニュアルの [プラグインリファレンス](../../resources/UserManual/files/plugin-reference.html) と [docs/plugins.md](../../docs/plugins.md) を見てください。

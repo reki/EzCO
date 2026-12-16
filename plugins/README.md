@@ -2,7 +2,7 @@
 
 データフォルダ（設定の「データの置き場」。既定はこのユーザーのデータフォルダ）の `plugins/` に ZIP、または `manifest.json` 付きの展開フォルダを置くと、独自の画像／アーカイブ形式、サイドバー、表示フィルターを追加できます。開発時にリポジトリのこのフォルダを使うときは、置き場を実行ファイルと同じフォルダにしてください。
 
-開発者向けの契約・API リファレンスは [docs/plugins.md](../docs/plugins.md) とユーザーマニュアルの [プラグインリファレンス](../resources/UserManual/files/plugin-reference.html) にあります。各プラグインの説明はフォルダ内の `README.md` です。配布用 ZIP は [dist-sample-plugins/](../dist-sample-plugins/) です。英語は [README_EN.md](README_EN.md) です。
+開発者向けの契約・API リファレンスは [docs/plugins.md](../docs/plugins.md) とユーザーマニュアルの [プラグインリファレンス](../resources/UserManual/files/plugin-reference.html) にあります。各プラグインの説明はフォルダ内の `README.md` です。配布用 ZIP は [dist-plugins/](../dist-plugins/) です。英語は [README_EN.md](README_EN.md) です。
 
 ## 注意
 
@@ -25,9 +25,9 @@
 
 同じ `id` のプラグインが複数あるときは、起動時にどれを読むか（または読まないか）を選びます。選んだ内容は保存され、新しい重複 `id` が出ない限り次回は聞きません。選び直すときはプラグイン設定の「重複プラグインの選択」です（OK / 適用で反映。再起動は不要）。選ばれなかったものは一覧に理由付きで残ります。DLL プラグインは未対応です。
 
-## このフォルダのサンプル
+## このフォルダ
 
-ここはソースです。データ置き場を実行フォルダにすると、これらのフォルダがそのまま読み込まれます。配布用 ZIP は [`dist-sample-plugins/`](../dist-sample-plugins/) です。
+ここはソースです。確認用と、除外リストや自動改ページのような機能が同じ場所にあります。データ置き場を実行フォルダにすると、これらのフォルダがそのまま読み込まれます。配布用 ZIP は [`dist-plugins/`](../dist-plugins/) です。
 
 | フォルダ | 内容 |
 | --- | --- |
@@ -43,7 +43,7 @@
 | `auto_page/` | 見えているタブごとに、次ページまたは指定ページで送る。[README](auto_page/README.md) |
 | `exclude_list/` | 開いたフォルダや書庫の中の画像を、ルールで除外するか合うものだけ読む。[README](exclude_list/README.md) |
 
-配布 ZIP の作り直しはタスク **「EzCo: プラグインZIP」** または `poetry run pack-plugins` です。出力先は [`dist-sample-plugins/`](../dist-sample-plugins/) です。
+配布 ZIP の作り直しはタスク **「EzCo: プラグインZIP」** または `poetry run pack-plugins` です。出力先は [`dist-plugins/`](../dist-plugins/) です。
 
 サンプルの色重ねは確認用です。本番プラグインでは不要です。
 

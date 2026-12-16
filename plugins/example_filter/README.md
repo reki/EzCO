@@ -7,7 +7,7 @@
 | ID | `com.ezco.example.filter` |
 | バージョン | `1.0.0` |
 | 種別 | フィルター |
-| ZIP | `dist-sample-plugins/example_filter-1.0.0.zip` |
+| ZIP | `dist-plugins/example_filter-1.0.0.zip` |
 | 入口 | `plugin:ExampleFilterPlugin` |
 | LICENSE | ルートの `LICENSE.md` |
 | 公開 ID | `plugin:com.ezco.example.filter:overlay` |
@@ -29,6 +29,6 @@
 
 ## 開発
 
-ソースは `plugins/example_filter/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-sample-plugins/` です。
+ソースは `plugins/example_filter/` です。データフォルダの `plugins/` にこのフォルダを置けばそのまま読めます。配布 ZIP は `dist-plugins/` です。
 
 ホスト API の一覧はユーザーマニュアルの [プラグインリファレンス](../../resources/UserManual/files/plugin-reference.html) と [docs/plugins.md](../../docs/plugins.md) を見てください。
