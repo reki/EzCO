@@ -5,7 +5,8 @@ alwaysApply: true
 
 # テスト配置
 
-- 置き場は本番と同じ階層。`src/ez_co/plugins/manager.py` → `tests/ez_co/plugins/test_manager_*.py`
+- 本体の置き場は本番と同じ階層。`src/ez_co/plugins/manager.py` → `tests/ez_co/plugins/test_manager_*.py`
+- プラグインのテストは、そのプラグインの `tests/`。`plugins/exclude_list/src/sidebar.py` → `plugins/exclude_list/tests/test_sidebar.py`。`tests/plugins/` には置かない。フォルダ名は `tests`。`test` は使わない。配布 ZIP には入れる。ホストは読まない。外部サイトへ接続するテストは `network` を付け、普段の pytest からは外す
 - 対応は **1ソース : n テストファイル**。ファイル数が増えてよい
 - **1テストファイルが2ソースを兼ねることは禁止**
   - よい: `manager.py` に `test_manager_discover.py` と `test_manager_resolve.py`

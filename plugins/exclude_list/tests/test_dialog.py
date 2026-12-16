@@ -15,7 +15,7 @@ def _load():
     Returns:
         dialog モジュール。
     """
-    root = Path(__file__).resolve().parents[4] / "plugins" / "exclude_list" / "src"
+    root = Path(__file__).resolve().parents[1] / "src"
     match_spec = importlib.util.spec_from_file_location("exclude_list_match_for_dialog", root / "match.py")
     match_module = importlib.util.module_from_spec(match_spec)
     match_spec.loader.exec_module(match_module)

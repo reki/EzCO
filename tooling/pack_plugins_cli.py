@@ -29,10 +29,24 @@ def iter_plugin_dirs(plugins_root: Path) -> list[Path]:
     return sorted(found, key=lambda item: item.name.lower())
 
 
+# 配布 ZIP に入れないディレクトリ。バイトコード。テストは受け取り側が使うので入れる。
+_PACK_SKIP_DIRS = frozenset({"__pycache__"})
+
+
 def _include_file(path: Path, src: Path) -> bool:
+    """配布 ZIP に入れるファイルなら True。
+
+    Args:
+        path: 調べるパス。
+        src: プラグインのルート。
+
+    Returns:
+        ファイルで、除外ディレクトリの下でなければ True。
+    """
     if not path.is_file():
         return False
-    return "__pycache__" not in path.relative_to(src).parts
+    return _PACK_SKIP_DIRS.isdisjoint(path.relative_to(src).parts)
+
 
 
 def zip_name_for(folder_name: str, version: str) -> str:

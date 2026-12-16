@@ -74,7 +74,7 @@ my_plugin.zip  または  my_plugin/
 │   ├── assets/            # 任意。画像・音。空フォルダは作らない
 │   └── config/            # 任意。設定 JSON。空フォルダは作らない
 ├── LICENSE.md             # 任意。設定の「ライセンス」。.md → .txt → 無印の順
-└── test/                  # 任意。ホストは読まない
+└── tests/                 # 任意。pytest。配布 ZIP に入れる。ホストは読まない
 ```
 
 新規向けの最小ツリーは `resources/langs` だけです。旧 `langs/` と `src/langs/` はまだ読みますが、選択肢としては載せません。`host.load_ui` は bytes と OS パスのままです。`.ui` は `host.load_ui(self.root.read_ui("sidebar.ui"))` です。
@@ -453,7 +453,7 @@ read_config("fields.json") -> resources/config/fields.json
 
 サブフォルダ可。`..` / 絶対パス / 欠落は `KeyError`。`register_config_json` は `read_config` を呼びません。ウィジェット化は `host.load_ui(self.root.read_ui("sidebar.ui"))`。
 
-`test/` はホストが自動では使いません。自分で `read_bytes("test/foo.bin")` すれば読めます。
+`tests/` は pytest 用です。ホストは読みません。配布 ZIP には入れます。
 
 ---
 

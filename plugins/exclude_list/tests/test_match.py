@@ -10,7 +10,7 @@ def _load():
     Returns:
         match モジュール。
     """
-    path = Path(__file__).resolve().parents[4] / "plugins" / "exclude_list" / "src" / "match.py"
+    path = Path(__file__).resolve().parents[1] / "src" / "match.py"
     spec = importlib.util.spec_from_file_location("exclude_list_match", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

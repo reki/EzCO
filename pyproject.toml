@@ -66,9 +66,12 @@ pytest-qt = "^4.5.0"
 py-spy = "^0.4.2"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "plugins"]
 pythonpath = ["src"]
-addopts = "--import-mode=importlib"
+addopts = "--import-mode=importlib -m 'not network'"
+markers = [
+    "network: 外部サイトへ接続する。普段の pytest では外す",
+]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

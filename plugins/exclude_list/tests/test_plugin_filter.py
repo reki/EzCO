@@ -16,7 +16,7 @@ def _load():
     Returns:
         plugin モジュール。
     """
-    root = Path(__file__).resolve().parents[4] / "plugins" / "exclude_list" / "src"
+    root = Path(__file__).resolve().parents[1] / "src"
 
     def load(name, file_name):
         """1ファイルをモジュールにする。

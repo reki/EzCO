@@ -35,7 +35,8 @@ UI には `%APPDATA%` と出さず「このユーザーのデータフォルダ�
 
 ## テスト
 
-- 置き場は本番と同じ階層。`src/ez_co/plugins/manager.py` → `tests/ez_co/plugins/test_manager_*.py`
+- 本体の置き場は本番と同じ階層。`src/ez_co/plugins/manager.py` → `tests/ez_co/plugins/test_manager_*.py`
+- プラグインのテストは `plugins/<名前>/tests/`。`tests/plugins/` と `test/` は使わない。配布 ZIP には入れる。ホストは読まない
 - **1ソース : n テストファイル**。1 テストファイルが 2 ソースを兼ねない
 - 先頭の docstring に `対象: モジュールパス`
 - 共通土台は `tests/conftest.py`

@@ -13,5 +13,5 @@ alwaysApply: false
 - import 対象の Python コードディレクトリには `__init__.py` を置き、通常パッケージとして統一する
 - JSON・Markdown・画像などだけを置くデータ専用サブフォルダには `__init__.py` を置かない
 - パッケージ内データは、最寄りの通常パッケージを `importlib.resources.files()` で取得し、`joinpath()` でデータ専用サブフォルダを辿る
-- `plugins/<名前>/src/` は本体が独自に読み込むプラグインソース、`tests/` は pytest の `--import-mode=importlib` 対象なので、通常パッケージ化の対象外
+- `plugins/<名前>/src/` は本体が独自に読み込むプラグインソース。本体の `tests/` と `plugins/<名前>/tests/` は pytest の対象なので、通常パッケージ化の対象外。プラグインの `tests/` は配布 ZIP に入れる。ホストは読まない
 - 新しい Python コードディレクトリまたはデータフォルダを足すときは、この区別に合わせる

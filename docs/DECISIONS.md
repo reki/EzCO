@@ -462,7 +462,7 @@ PriorityQueue を足しても、現行ページの同期待ちは残る。
 
 ### Current decision
 
-置き場は本番と同じ階層。1 テストファイルが 2 ソースを兼ねない。本番の `%APPDATA%`、リポジトリの `config.db`、プラグイン singleton は触らない。`MainWindow` 全体や描画の自動テストは書かない。
+本体の置き場は本番と同じ階層。プラグインのテストは `plugins/<名前>/tests/` で、配布 ZIP にも入れる。ホストは読まない。1 テストファイルが 2 ソースを兼ねない。本番の `%APPDATA%`、リポジトリの `config.db`、プラグイン singleton は触らない。`MainWindow` 全体や描画の自動テストは書かない。
 
 ### Why
 

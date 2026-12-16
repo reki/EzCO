@@ -75,6 +75,20 @@ def test_pack_plugin_dir_puts_manifest_at_zip_root(tmp_path: Path):
     assert "sample/manifest.json" not in names
 
 
+def test_pack_plugin_dir_includes_tests(tmp_path: Path):
+    """tests が配布 zip から落ちる。"""
+    src = _write_plugin(tmp_path, "sample")
+    tests = src / "tests"
+    tests.mkdir()
+    (tests / "test_probe.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
+    dest = tmp_path / "out" / "sample-1.0.0.zip"
+    pack_plugin_dir(src, dest)
+    with zipfile.ZipFile(dest) as archive:
+        names = archive.namelist()
+    assert "src/plugin.py" in names
+    assert "tests/test_probe.py" in names
+
+
 def test_pack_plugins_writes_versioned_zip(tmp_path: Path):
     """指定したプラグインのバージョン付き zip が書けず、指定外の zip が出る。"""
     plugins = tmp_path / "plugins"

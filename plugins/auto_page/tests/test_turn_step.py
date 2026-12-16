@@ -9,7 +9,7 @@ def _load():
     Returns:
         turn モジュール。
     """
-    path = Path(__file__).resolve().parents[4] / "plugins" / "auto_page" / "src" / "turn.py"
+    path = Path(__file__).resolve().parents[1] / "src" / "turn.py"
     spec = importlib.util.spec_from_file_location("auto_page_turn", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
